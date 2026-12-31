@@ -6,6 +6,8 @@
 <title>Latent.</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#111211;color:#ecece6;font:14px/1.4 -apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;overscroll-behavior:none}button,input{font:inherit}button{color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.32;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid #e6bc81;outline-offset:3px}body{min-height:100dvh}main{max-width:720px;margin:auto;padding:env(safe-area-inset-top) 16px calc(12px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column;gap:12px}header{display:flex;justify-content:space-between;align-items:center;height:54px}h1{font-family:Georgia,serif;font-size:31px;letter-spacing:-2px;font-weight:500;margin:0}header .small{display:flex;align-items:center;gap:12px}.light{width:6px;height:6px;border-radius:50%;background:#666;display:inline-block}.light.live{background:#b7c9a6;box-shadow:0 0 7px #b7c9a655}.small{font-size:11px;color:#a6a7a0;letter-spacing:.04em}.view{position:relative;width:100%;background:#090a09;border:1px solid #2a2b28;border-radius:10px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;isolation:isolate}.view.portrait{aspect-ratio:3/4}.view.wide{aspect-ratio:2.39}.view canvas{width:100%;height:100%;object-fit:contain;display:block}.empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#262721,#080908 75%)}.empty.hidden{display:none}.empty strong{font:24px Georgia,serif;font-weight:400}.empty button{padding:11px 20px;border:1px solid #777a6b;border-radius:5px;font-size:13px}.empty small{color:#a7a99e;max-width:250px}.overlay{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}.tag{background:#111b;padding:4px 7px;border-radius:3px;color:#eee;font-size:10px;letter-spacing:.06em;font-variant-numeric:tabular-nums}.red{color:#ff716b}.gridlines{position:absolute;inset:0;pointer-events:none;display:none;background:linear-gradient(to right,transparent 33.2%,#ffffff40 33.3%,#ffffff40 33.5%,transparent 33.6%,transparent 66.3%,#ffffff40 66.4%,#ffffff40 66.6%,transparent 66.7%),linear-gradient(to bottom,transparent 33.2%,#ffffff40 33.3%,#ffffff40 33.5%,transparent 33.6%,transparent 66.3%,#ffffff40 66.4%,#ffffff40 66.6%,transparent 66.7%)}.gridlines.on{display:block}.toolbar,.looks,.capture{display:flex;align-items:center;justify-content:space-between;gap:8px}.toolbar button,.looks button,.capture .side{background:#1c1e1b;border:1px solid #30322d;border-radius:6px;padding:10px 12px;white-space:nowrap;font-size:12px}.toolbar button.active,.looks button.active{border-color:#c9ba96;color:#ead5a8;background:#25241f}.toolbar{justify-content:flex-start;overflow:auto;scrollbar-width:none}.section{border-top:1px solid #2a2b28;padding-top:12px}.section-title{font-size:11px;color:#a7a99f;letter-spacing:.10em;margin-bottom:9px}.looks{justify-content:flex-start;overflow:auto;scrollbar-width:none}.looks button{min-width:73px}.control{display:grid;grid-template-columns:95px 1fr 44px;align-items:center;gap:10px;padding:5px 0}.control label{color:#c7c9be;font-size:12px}.control output{text-align:right;color:#e6d4aa;font-size:11px;font-variant-numeric:tabular-nums}input[type=range]{width:100%;height:26px;accent-color:#b7ab87;min-width:0}details summary{cursor:pointer;color:#b5b7ad;font-size:12px;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:3px 0 10px}details summary::-webkit-details-marker{display:none}details summary:after{content:'+';font-size:18px}details[open] summary:after{content:'−'}.capture{padding:10px 4px 6px;justify-content:center;gap:20px}.capture .side{min-width:68px;padding:11px 8px}.shutter{width:70px;height:70px;border-radius:50%;border:2px solid #f0ede3;display:grid;place-items:center;flex:none}.shutter:after{content:'';width:53px;height:53px;border-radius:50%;background:#f0ede3}.shutter.recording:after{width:32px;height:32px;border-radius:6px;background:#e5685e}.mode{display:flex;justify-content:center;gap:18px;font-size:12px}.mode button{color:#8d8f87;padding:4px}.mode button.active{color:#f4e5c7;border-bottom:1px solid #d9c797}.status{min-height:16px;text-align:center;color:#a7aa9c;font-size:11px;overflow-wrap:anywhere}.status.error{color:#f3a19a}.hide{display:none!important}.footer{display:flex;justify-content:space-between;align-items:center;color:#73776c;font-size:10px;gap:8px}.footer button{text-decoration:underline;color:#aab09e;padding:5px}.savebox{display:flex;gap:8px;align-items:center;justify-content:center}.savebox button{padding:9px 16px;border:1px solid #70745e;border-radius:5px}.capture button:active,.toolbar button:active,.looks button:active{transform:scale(.97)}@media(min-width:760px){main{padding-top:22px}.view{max-height:54vh}.view.portrait{max-height:57vh;max-width:calc(57vh * .75);align-self:center}.view.wide{max-height:50vh}}
+
+.auto-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.auto-head strong{font-size:13px;font-weight:600}.auto-head button,.refrow button{background:#1c1e1b;border:1px solid #36382f;border-radius:6px;padding:7px 10px;font-size:11px;white-space:nowrap}.auto-head button.active,.refrow button.active{color:#e3d0a0;border-color:#baa57e}.scene-hint{color:#a6ab9e;font-size:11px;margin:8px 0 10px;line-height:1.6}.scene-status{font-size:10px;color:#b8c2a5;margin-top:3px}.refrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}.refrow span{color:#9ba093;font-size:11px;flex:1;min-width:90px;overflow-wrap:anywhere}.intention{display:grid;grid-template-columns:90px 1fr 36px;gap:8px;align-items:center;font-size:12px;color:#c7c9be}.intention output{font-variant-numeric:tabular-nums;color:#d8c89e;text-align:right;font-size:11px}.wheels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:9px 0 13px}.wheel{display:grid;justify-items:center;gap:5px;border:1px solid #2a2b28;border-radius:6px;padding:8px 5px;color:#aeb1a5;font-size:11px}.wheel input[type=color]{width:42px;height:42px;border:0;background:transparent;padding:0}.wheel input[type=color]::-webkit-color-swatch-wrapper{padding:0}.wheel input[type=color]::-webkit-color-swatch{border:1px solid #777;border-radius:50%}.wheel input[type=range]{min-width:0;max-width:100%}
 </style>
 </head>
 <body><main>
@@ -17,14 +19,20 @@
 </div>
 <div class="toolbar"><button id="flip">カメラ切替</button><button id="ratio">4:3</button><button id="grid">グリッド</button><button id="compare">オリジナル</button><button id="stop">停止</button></div>
 <div class="section"><div class="section-title">LOOK</div><div class="looks" id="looks"></div></div>
+<div class="section" id="adaptivePanel">
+<div class="auto-head"><div><strong id="sceneName">シーンに合わせて調整</strong><div class="scene-status" id="sceneStatus">AUTO · 映像を待機中</div></div><button id="lockAuto" aria-pressed="false">自動調整を固定</button></div>
+<div id="sceneHint" class="scene-hint">明暗・色の分布を解析して、場面ごとの調整値を提案します。</div>
+<div class="refrow"><button id="selectReference">参考写真を選ぶ</button><span id="refLabel">なし · 端末内で解析</span><button id="clearRef" class="hide">解除</button></div>
+<div id="intents"></div>
+</div>
 <div class="section"><div class="control"><label for="strength">適用量</label><input id="strength" type="range" min="0" max="100" value="100"><output id="strengthOut">100%</output></div>
-<details id="detailPanel"><summary>光学・階調の調整</summary><div id="controls"></div><button id="reset" style="color:#c7c9be;padding:7px">プリセットに戻す</button></details></div>
+<details id="detailPanel"><summary>光学・階調の調整</summary><div id="controls"></div><div class="section-title" style="margin-top:14px">部分別の色調整</div><div class="wheels" id="wheels"></div><button id="reset" style="color:#c7c9be;padding:7px">プリセットに戻す</button></details></div>
 <div class="mode"><button id="photoMode" class="active">PHOTO</button><button id="videoMode">VIDEO</button></div>
 <div class="capture"><button class="side" id="import">写真読込</button><button class="shutter" id="shutter" aria-label="撮影" disabled></button><button class="side" id="last" disabled>保存</button></div>
 <div class="status" id="status" role="status">カメラを起動するか、写真を選択</div>
 <div class="savebox hide" id="savebox"><button id="share">共有・保存</button><button id="download">ダウンロード</button></div>
-<div class="footer"><span>LATENT ENGINE 0.2 · LOCAL GPU</span><button id="quality">画質: AUTO</button></div>
-<input type="file" id="file" accept="image/*" class="hide"><video id="camera" autoplay muted playsinline style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+<div class="footer"><span>LATENT ENGINE 0.3 · LOCAL GPU</span><button id="quality">画質: AUTO</button></div>
+<input type="file" id="file" accept="image/*" class="hide"><input type="file" id="refFile" accept="image/*" class="hide"><video id="camera" autoplay muted playsinline style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none"></video>
 </main>
 <script>
 'use strict';
@@ -32,7 +40,7 @@ const $=s=>document.getElementById(s), screen=$('screen'), video=$('camera');
 const status=(s,error=false)=>{$('status').textContent=s;$('status').classList.toggle('error',error)};
 const gl=screen.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
 let lastRenderedSource=null,lastRenderKey='',lastVideoTime=-1,autoLimit=1280,slowWindows=0;
-let renderer=null,stream=null,source=null,sourceType='',facing='environment',ratioIndex=0,quality=0,compare=false,playing=false,recording=false,recorder=null,blob=null,lastName='',mode='photo',active='Cinema',raf=0,frameCount=0,fpsTime=0,cameraSeq=0;
+let renderer=null,stream=null,source=null,sourceType='',facing='environment',ratioIndex=0,quality=0,compare=false,playing=false,recording=false,recorder=null,blob=null,lastName='',mode='photo',active='Auto',raf=0,frameCount=0,fpsTime=0,cameraSeq=0;
 const ratios=[['4:3',4/3],['3:4',3/4],['16:9',16/9],['2.39:1',2.39],['1:1',1]];
 const looks={
   Cinema:{exposure:-.08,contrast:.29,shoulder:.48,shadow:.008,saturation:.98,halation:.26,bloom:.16,grain:.10,local:.18,softness:.09,vignette:.09,print:.38,mono:0,separation:.38,lights:.25,toe:.22,flare:.10,mist:.10,green:0,warmth:.20},
@@ -45,11 +53,130 @@ const looks={
   Clean:{exposure:0,contrast:.10,shoulder:.18,shadow:.003,saturation:1,halation:.04,bloom:.03,grain:.015,local:.07,softness:.02,vignette:.02,print:0,mono:0,separation:0,lights:0,toe:0,flare:0,mist:0,green:0,warmth:0},
   Silver:{exposure:0,contrast:.40,shoulder:.32,shadow:.004,saturation:.75,halation:.08,bloom:.13,grain:.24,local:.21,softness:.08,vignette:.14,print:.20,mono:1,separation:0,lights:0,toe:.32,flare:0,mist:.08,green:0,warmth:0}
 };
-let params={...looks.Cinema};
+const zoneKeys=['shadowColor','midColor','highColor'];
+for(const look of Object.values(looks)) for(const key of zoneKeys) look[key]=[0,0,0];
+const neutralLook={...looks.Cinema,shadowColor:[0,0,0],midColor:[0,0,0],highColor:[0,0,0]};
+let autoBase={...neutralLook}, params={...neutralLook}, locked=false,manual={},reference=null,sceneMetrics=null,analysisTime=-1,analysisKey='',autoReady=false;
+let intention={brightness:50,depth:50,light:50,color:50,texture:50};
+const sampleCanvas=document.createElement('canvas');sampleCanvas.width=80;sampleCanvas.height=60;
+const sampleContext=sampleCanvas.getContext('2d',{willReadFrequently:true});
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const mix=(a,b,t)=>a+(b-a)*t;
+const linear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
+function metrics(image,w,h,ratio=null){
+ const a=ratio||w/h,cw=Math.min(w,h*a),ch=Math.min(h,w/a);
+ sampleContext.drawImage(image,(w-cw)/2,(h-ch)/2,cw,ch,0,0,80,60);
+ const data=sampleContext.getImageData(0,0,80,60).data,hist=new Uint32Array(256);
+ let count=0,black=0,bright=0,clip=0,neon=0,greens=0,cool=0,warm=0,sat=0;
+ const zones=Array.from({length:3},()=>({s:[0,0,0],n:0}));
+ for(let i=0;i<data.length;i+=4){
+  if(data[i+3]<16)continue;count++;
+  const r=data[i]/255,g=data[i+1]/255,b=data[i+2]/255, y=.2126*r+.7152*g+.0722*b,m=Math.max(r,g,b),lo=Math.min(r,g,b),c=m-lo;
+  hist[Math.min(255,Math.round(y*255))]++;if(y<.18)black++;if(y>.78)bright++;if(m>.985)clip++;
+  if(m>.72&&c>.42&&y<.73)neon++;
+  if(g>r+.035&&g>b+.025&&m>.18)greens++;
+  if(b>r+.04||g>r+.06&&b>r+.045)cool++;
+  if(r>b+.075&&r>g+.015)warm++;
+  sat+=c;
+  const z=y<.30?0:y<.68?1:2, lin=[linear(r),linear(g),linear(b)],l=.2126*lin[0]+.7152*lin[1]+.0722*lin[2];
+  if(y>.035&&y<.98){const weight=clamp(l/.07,.15,1);for(let k=0;k<3;k++)zones[z].s[k]+=(lin[k]-l)/Math.max(l,.025)*weight;zones[z].n+=weight;}
+ }
+ if(!count)return null;
+ const perc=q=>{let n=0;for(let i=0;i<256;i++){n+=hist[i];if(n>=count*q)return i/255}return 1};
+ return {p10:perc(.10),p50:perc(.50),p90:perc(.90),p98:perc(.98),black:black/count,bright:bright/count,clip:clip/count,neon:neon/count,green:greens/count,cool:cool/count,warm:warm/count,sat:sat/count,zones:zones.map(z=>({n:z.n,avg:z.s.map(v=>v/Math.max(z.n,1))}))};
+}
+function suggest(m,ref=null){
+ const p={...neutralLook},range=m.p90-m.p10;
+ const dark=clamp((.35-m.p50)/.26,0,1),high=clamp((m.p98-.70)/.28,0,1),contrast=clamp((range-.25)/.45,0,1);
+ const neon=clamp(m.neon*16,0,1),nature=clamp(m.green*2.8,0,1),sparse=clamp(1-m.bright*3.5,0,1);
+ // Exposure target tracks existing lighting rather than normalizing every frame to daylight.
+ const target=ref?mix(m.p50,ref.p50,.30):mix(m.p50,.46,.18*(1-dark));
+ p.exposure=clamp(Math.log2(Math.max(linear(target),.012)/Math.max(linear(m.p50),.012))*.8-high*.12,-.30,.30);
+ p.contrast=clamp(.31-.18*contrast+.09*dark,.11,.40);
+ p.shoulder=clamp(.24+.46*high+.07*neon,.22,.78);
+ p.shadow=clamp(.006+.015*(1-contrast)+.006*dark,.004,.033);
+ p.toe=clamp(.10+.22*dark+.10*(1-contrast)-.11*contrast,.025,.44);
+ p.saturation=clamp(1.06-m.sat*.32-nature*.08,.76,1.08);
+ p.separation=clamp(.26+.28*dark+.10*neon-.12*nature,.16,.63);
+ p.warmth=clamp(.16+.40*nature+.11*m.warm-.12*dark,.02,.60);
+ p.green=clamp((m.green-m.cool)*.63,0,.36);
+ p.lights=clamp(.14+.55*neon+.11*dark,.10,.75);
+ p.halation=clamp(.045+.42*neon+.21*dark*sparse,.04,.62);
+ p.bloom=clamp(.045+.18*dark*sparse+.10*neon,.04,.31);
+ p.mist=clamp(.035+.12*dark*sparse+.05*neon,.03,.22);
+ p.flare=clamp(.015+.18*neon+.11*dark*sparse,.005,.30);
+ p.local=clamp(.18+.12*nature-.08*contrast,.10,.31);
+ p.softness=clamp(.07+.05*dark+.04*high,.05,.17);
+ p.grain=clamp(.075+.035*dark+.03*nature,.06,.17);
+ p.vignette=clamp(.035+.07*dark,.03,.12);
+ p.print=clamp(.30+.15*nature,.25,.50);
+ if(ref){
+  const refRange=ref.p90-ref.p10;
+  p.contrast=clamp(p.contrast+(refRange-range)*.28,.05,.52);
+  p.saturation=clamp(p.saturation+(ref.sat-m.sat)*.7,.60,1.30);
+  // Reference match uses relative RGB chroma in three luminance regions; never reproduces scene content.
+  for(let j=0;j<3;j++){const a=m.zones[j],b=ref.zones[j];p[zoneKeys[j]]=a.n>15&&b.n>15?a.avg.map((v,k)=>clamp((b.avg[k]-v)*.43,-.36,.36)):[0,0,0]}
+  p.separation*=.65;p.warmth*=.70;
+ }
+ return p;
+}
+function effective(){
+ const p={...(active==='Auto'?autoBase:looks[active])};
+ p.exposure=clamp(p.exposure+(intention.brightness-50)/50*.65,-1,1);
+ const d=(intention.depth-50)/50,l=(intention.light-50)/50,c=(intention.color-50)/50,t=(intention.texture-50)/50;
+ p.contrast=clamp(p.contrast+d*.23,0,.65);p.toe=clamp(p.toe+d*.22,0,1);p.local=clamp(p.local+d*.13,0,.5);
+ p.bloom=clamp(p.bloom+l*.23,0,.7);p.halation=clamp(p.halation+l*.34,0,.8);p.mist=clamp(p.mist+l*.15,0,.6);p.flare=clamp(p.flare+l*.10,0,.8);p.shoulder=clamp(p.shoulder+l*.10,0,.9);
+ p.saturation=clamp(p.saturation+c*.26,0,1.4);p.separation=clamp(p.separation+c*.28,0,1);p.lights=clamp(p.lights+c*.22,0,1);
+ p.grain=clamp(p.grain+t*.22,0,.5);p.softness=clamp(p.softness+t*.085,0,.5);p.print=clamp(p.print+t*.14,0,1);
+ params={...p,...manual};
+ for(const [key] of settings){const input=$('p-'+key),o=$('o-'+key);if(input&&document.activeElement!==input){input.value=params[key];o.textContent=params[key].toFixed(2)}}
+}
+function updateAdvice(m){
+ if(active!=='Auto'){$('sceneName').textContent=active+' · 手動ルック';$('sceneStatus').textContent='MANUAL LOOK';$('sceneHint').textContent='基本調整と詳細設定で自由に変更できます。Autoに戻すとシーンを再解析します。';return}
+ if(!m)return;
+ const range=m.p90-m.p10;
+ let name='自然光・中間調',hint='光と影の階調を緩やかに分け、色を選択的に深くしています。';
+ if(m.p50<.29){name='暗部が多い場面';hint='影の深さを維持しながら、光源周辺だけを拡散させます。暗く感じたら詳細の露出を少し上げてください。'}
+ else if(m.green>.16){name='緑や自然色が多い場面';hint='緑を過剰に鮮やかにせず、陰影と明るい岩肌・空の階調を分離します。光の拡散は控えめです。'}
+ else if(range>.63){name='明暗差が大きい場面';hint='強い光を柔らかく圧縮し、暗部が潰れすぎないようコントラストを抑えています。'}
+ else if(range<.34){name='柔らかな光の場面';hint='元の映像の平坦さを軽減し、局所的な陰影と立体感を補います。'}
+ if(m.neon>.025)hint+=' 発色の強い光源を個別に強調します。';
+ if(m.clip>.12)hint+=' 元映像の白飛びは復元できません。';
+ $('sceneName').textContent=name;
+ $('sceneStatus').textContent=(locked?'LOCKED':'AUTO')+(reference?' · REFERENCE':'')+(Object.keys(manual).length?' · 手動調整あり':'');
+ $('sceneHint').textContent=hint;
+}
+function analyzeScene(w,h,now,force=false){
+ if(active!=='Auto'||!sampleContext||locked&&!force)return;
+ const key=sourceType+':'+w+':'+h+':'+ratioIndex;
+ if(!force&&autoReady&&key===analysisKey&&(sourceType==='image'||now-analysisTime<850))return;
+ try{const m=metrics(source,w,h,ratios[ratioIndex][1]);if(!m)return;sceneMetrics=m;analysisKey=key;analysisTime=now;
+ const next=suggest(m,reference?.metrics),t=autoReady&&!force&&sourceType==='camera'?.26:1;
+ for(const k of Object.keys(next)){const v=next[k];autoBase[k]=Array.isArray(v)?v.map((x,i)=>mix(autoBase[k]?.[i]||0,x,t)):mix(autoBase[k]??v,v,t)}
+ autoReady=true;effective();updateAdvice(m);
+ }catch(e){$('sceneStatus').textContent='AUTO · 解析を利用できません';}
+}
+function forceAnalyze(){analysisTime=-1;analysisKey='';autoReady=false;if(source){const w=sourceType==='camera'?video.videoWidth:source.naturalWidth,h=sourceType==='camera'?video.videoHeight:source.naturalHeight;if(w&&h)analyzeScene(w,h,performance.now(),true)}}
+
 const settings=[['exposure','露出',-1,1,.01],['contrast','コントラスト',0,.65,.01],['shoulder','ハイライト',0,.9,.01],['shadow','ブラックの持上げ',0,.12,.002],['saturation','彩度',0,1.4,.01],['halation','ハレーション',0,.8,.01],['bloom','光の拡散',0,.7,.01],['grain','フィルム粒子',0,.5,.01],['local','局所コントラスト',0,.5,.01],['softness','レンズの柔らかさ',0,.5,.01],['vignette','周辺減光',0,.5,.01],['print','色材の近似',0,1,.01],['separation','色の階調分離',0,1,.01],['lights','光源の発色',0,1,.01],['toe','暗部の締まり',0,1,.01],['flare','横方向のフレア',0,.8,.01],['mist','広域の光拡散',0,.6,.01],['green','影のグリーン',0,1,.01],['warmth','明部の琥珀色',0,1,.01]];
-for(const [key,label,min,max,step] of settings){const row=document.createElement('div');row.className='control';const l=document.createElement('label');l.htmlFor='p-'+key;l.textContent=label;const input=document.createElement('input');Object.assign(input,{type:'range',id:'p-'+key,min,max,step,value:params[key]});const o=document.createElement('output');o.id='o-'+key;o.textContent=params[key].toFixed(2);input.addEventListener('input',()=>{params[key]=+input.value;o.textContent=params[key].toFixed(2)});row.append(l,input,o);$('controls').append(row)}
-for(const name of Object.keys(looks)){const b=document.createElement('button');b.textContent=name;b.classList.toggle('active',active===name);b.onclick=()=>selectLook(name);$('looks').append(b)}
-function selectLook(name){active=name;params={...looks[name]};[...$('looks').children].forEach(b=>b.classList.toggle('active',b.textContent===name));for(const [key] of settings){$('p-'+key).value=params[key];$('o-'+key).textContent=params[key].toFixed(2)}}
+for(const [key,label,min,max,step] of settings){const row=document.createElement('div');row.className='control';const l=document.createElement('label');l.htmlFor='p-'+key;l.textContent=label;const input=document.createElement('input');Object.assign(input,{type:'range',id:'p-'+key,min,max,step,value:params[key]});const o=document.createElement('output');o.id='o-'+key;o.textContent=params[key].toFixed(2);input.addEventListener('input',()=>{manual[key]=+input.value;params[key]=manual[key];o.textContent=params[key].toFixed(2);updateAdvice(sceneMetrics)});row.append(l,input,o);$('controls').append(row)}
+for(const name of ['Auto',...Object.keys(looks)]){const b=document.createElement('button');b.textContent=name;b.classList.toggle('active',active===name);b.onclick=()=>selectLook(name);$('looks').append(b)}
+function selectLook(name){active=name;locked=false;manual={};intention={brightness:50,depth:50,light:50,color:50,texture:50};for(const k of Object.keys(intention)){$('intent-'+k).value=50;$('intentOut-'+k).textContent='0';}for(const key of zoneKeys){$('color-'+key).value='#808080';$('colorAmount-'+key).value=0;}[...$('looks').children].forEach(b=>b.classList.toggle('active',b.textContent===name));$('lockAuto').disabled=name!=='Auto';$('lockAuto').textContent='自動調整を固定';$('lockAuto').classList.remove('active');$('lockAuto').setAttribute('aria-pressed','false');if(name==='Auto')forceAnalyze();effective();updateAdvice(sceneMetrics)}
+for(const [key,label] of [['brightness','明るさ'],['depth','奥行き・陰影'],['light','光の存在感'],['color','色の深さ'],['texture','フィルム感']]){
+ const row=document.createElement('div');row.className='intention';const lb=document.createElement('label');lb.htmlFor='intent-'+key;lb.textContent=label;const i=document.createElement('input');Object.assign(i,{id:'intent-'+key,type:'range',min:0,max:100,value:50});const o=document.createElement('output');o.id='intentOut-'+key;o.textContent='0';
+ i.oninput=()=>{intention[key]=+i.value;const v=+i.value-50;o.textContent=(v>0?'+':'')+v;const groups={brightness:['exposure'],depth:['contrast','toe','local'],light:['bloom','halation','mist','flare','shoulder'],color:['saturation','separation','lights'],texture:['grain','softness','print']};for(const k of groups[key])delete manual[k];effective();updateAdvice(sceneMetrics)};
+ row.append(lb,i,o);$('intents').append(row);
+}
+for(const [i,key] of zoneKeys.entries()){
+ const row=document.createElement('div');row.className='wheel';const l=document.createElement('label');l.textContent=['暗部','中間調','明部'][i];l.htmlFor='color-'+key;const c=document.createElement('input');Object.assign(c,{id:'color-'+key,type:'color',value:'#808080'});const a=document.createElement('input');Object.assign(a,{id:'colorAmount-'+key,type:'range',min:0,max:100,value:0});a.setAttribute('aria-label',l.textContent+'の色の強さ');
+ const set=()=>{const rgb=[1,3,5].map(n=>parseInt(c.value.slice(n,n+2),16)/255);const y=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];const strength=+a.value/100;if(strength===0)delete manual[key];else manual[key]=rgb.map(x=>(x-y)*strength*.85);effective();updateAdvice(sceneMetrics)};
+ c.oninput=()=>{if(+a.value===0)a.value=35;set()};a.oninput=set;row.append(l,c,a);$('wheels').append(row);
+}
+$('lockAuto').onclick=()=>{if(active!=='Auto')return;locked=!locked;$('lockAuto').classList.toggle('active',locked);$('lockAuto').setAttribute('aria-pressed',String(locked));$('lockAuto').textContent=locked?'固定を解除':'自動調整を固定';if(!locked)forceAnalyze();updateAdvice(sceneMetrics)};
+$('selectReference').onclick=()=>$('refFile').click();
+$('refFile').onchange=()=>{const f=$('refFile').files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{try{const m=metrics(img,img.naturalWidth,img.naturalHeight);if(!m)throw Error();reference={metrics:m,name:f.name};$('refLabel').textContent=f.name+' · 色・階調の参照';$('clearRef').classList.remove('hide');selectLook('Auto');forceAnalyze();}catch(e){status('参考写真を解析できません',true)}finally{URL.revokeObjectURL(u)}};img.onerror=()=>{URL.revokeObjectURL(u);status('参考写真を読み込めません',true)};img.src=u;$('refFile').value=''};
+$('clearRef').onclick=()=>{reference=null;$('refLabel').textContent='なし · 端末内で解析';$('clearRef').classList.add('hide');forceAnalyze();};
+
 $('reset').onclick=()=>selectLook(active);
 $('strength').oninput=()=>{$('strengthOut').textContent=$('strength').value+'%'};
 const vertex=`#version 300 es
@@ -77,6 +204,7 @@ uniform sampler2D src,glow,mistTex,flareTex;
 uniform vec2 crop,px,res;
 uniform int mirror;
 uniform float exposure,contrast,shoulder,shadow,saturation,halo,bloom,grain,localC,softness,vig,printC,mono,amount,frame,separation,lights,toe,flare,mist,green,warmth;
+uniform vec3 shadowColor,midColor,highColor;
 vec3 base(vec2 v){v=(v-.5)*crop+.5;if(mirror==1)v.x=1.-v.x;return lin(texture(src,v).rgb);}
 float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7))+mod(frame,4096.)*17.0)*43758.5453);}
 float peak(vec3 c){return max(max(c.r,c.g),c.b);}
@@ -126,6 +254,12 @@ void main(){
  vec3 teal=mix(vec3(-.28,.07,.17),vec3(-.24,.24,-.04),green);
  c+=teal*y*zone;
  c+=vec3(.18,.035,-.15)*y*lightZone*warmth*protect;
+ // Independent chromatic controls across smoothly blended luminance zones.
+ float zY=enc(vec3(clamp(y,0.,1.))).r;
+ float zs=(1.-smoothstep(.18,.44,zY))*smoothstep(.005,.075,zY);
+ float zh=smoothstep(.54,.92,zY);
+ float zm=max(0.,1.-zs-zh)*smoothstep(.005,.10,zY);
+ c+=y*(shadowColor*zs+midColor*zm+highColor*zh);c=max(c,vec3(0.));
  // Saturated reds/ambers and cyan/greens receive independent chroma response.
  y=lum(c);mx=peak(c);mn=low(c);
  float sourceChroma=(mx-mn)/max(mx,.015);
@@ -161,7 +295,7 @@ function buildRenderer(){
  const original=tex(),stages=Array.from({length:5},()=>({t:tex(),f:gl.createFramebuffer()}));
  const p1=program(extract),p2=program(blur),p3=program(finalShader);gl.bindVertexArray(gl.createVertexArray());gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
  let tw=0,th=0,sw=0,sh=0;
- function uniform(p,k,...v){if(!p.u.has(k))p.u.set(k,gl.getUniformLocation(p.p,k));const u=p.u.get(k);if(v.length===2)gl.uniform2f(u,...v);else if(['src','glow','mistTex','flareTex','mirror'].includes(k))gl.uniform1i(u,v[0]);else gl.uniform1f(u,v[0])}
+ function uniform(p,k,...v){if(!p.u.has(k))p.u.set(k,gl.getUniformLocation(p.p,k));const u=p.u.get(k);if(v.length===3)gl.uniform3f(u,...v);else if(v.length===2)gl.uniform2f(u,...v);else if(['src','glow','mistTex','flareTex','mirror'].includes(k))gl.uniform1i(u,v[0]);else gl.uniform1f(u,v[0])}
  function bind(p,target,w,h){gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,w,h)}
  function settex(p,name,t,unit){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);uniform(p,name,unit)}
  function draw(){gl.drawArrays(gl.TRIANGLES,0,3)}
@@ -178,13 +312,13 @@ function buildRenderer(){
  bind(p2,stages[3].f,tw,th);settex(p2,'src',stages[2].t,0);uniform(p2,'dir',0,5.5/th);draw();mistStage=stages[3];}
  if(p.flare>.001&&amount>.001){
  bind(p2,stages[4].f,tw,th);settex(p2,'src',mistStage.t,0);uniform(p2,'dir',14./tw,0);draw();flareStage=stages[4];}
- bind(p3,null,outW,outH);settex(p3,'src',original,0);settex(p3,'glow',stages[0].t,1);settex(p3,'mistTex',mistStage.t,2);settex(p3,'flareTex',flareStage.t,3);uniform(p3,'crop',cx,cy);uniform(p3,'px',1/outW,1/outH);uniform(p3,'res',outW,outH);uniform(p3,'mirror',m);uniform(p3,'amount',amount);uniform(p3,'frame',time);const pairs={exposure:'exposure',contrast:'contrast',shoulder:'shoulder',shadow:'shadow',saturation:'saturation',halation:'halo',bloom:'bloom',grain:'grain',local:'localC',softness:'softness',vignette:'vig',print:'printC',mono:'mono',separation:'separation',lights:'lights',toe:'toe',flare:'flare',mist:'mist',green:'green',warmth:'warmth'};for(const [k,u] of Object.entries(pairs))uniform(p3,u,p[k]);draw();}};
+ bind(p3,null,outW,outH);settex(p3,'src',original,0);settex(p3,'glow',stages[0].t,1);settex(p3,'mistTex',mistStage.t,2);settex(p3,'flareTex',flareStage.t,3);uniform(p3,'crop',cx,cy);uniform(p3,'px',1/outW,1/outH);uniform(p3,'res',outW,outH);uniform(p3,'mirror',m);uniform(p3,'amount',amount);uniform(p3,'frame',time);const pairs={exposure:'exposure',contrast:'contrast',shoulder:'shoulder',shadow:'shadow',saturation:'saturation',halation:'halo',bloom:'bloom',grain:'grain',local:'localC',softness:'softness',vignette:'vig',print:'printC',mono:'mono',separation:'separation',lights:'lights',toe:'toe',flare:'flare',mist:'mist',green:'green',warmth:'warmth'};for(const [k,u] of Object.entries(pairs))uniform(p3,u,p[k]);for(const k of ['shadowColor','midColor','highColor'])uniform(p3,k,...(p[k]||[0,0,0]));draw();}};
 }
 try{renderer=buildRenderer()}catch(e){status(e.message,true);$('start').disabled=true;$('importIntro').disabled=true;$('import').disabled=true}
 function dimensions(w,h){const a=ratios[ratioIndex][1],limit=quality===1?960:quality===2?1920:autoLimit;let ow=Math.min(w,h*a,limit),oh=ow/a;if(oh>limit){oh=limit;ow=oh*a}return [Math.max(2,Math.floor(ow/2)*2),Math.max(2,Math.floor(oh/2)*2)]}
 function configureView(){const a=ratios[ratioIndex][1];$('view').style.aspectRatio=String(a);$('ratio').textContent=ratios[ratioIndex][0];$('view').classList.toggle('portrait',a<1);$('view').classList.toggle('wide',a>1.8)}
 function animate(now){raf=0;if(!playing||!source||!renderer)return;const w=sourceType==='camera'?video.videoWidth:source.naturalWidth,h=sourceType==='camera'?video.videoHeight:source.naturalHeight;
- if(w&&h){try{const [ow,oh]=dimensions(w,h);if(!recording&&(screen.width!==ow||screen.height!==oh)){screen.width=ow;screen.height=oh}
+ if(w&&h){try{analyzeScene(w,h,now);const [ow,oh]=dimensions(w,h);if(!recording&&(screen.width!==ow||screen.height!==oh)){screen.width=ow;screen.height=oh}
  const key=JSON.stringify([params,compare,$('strength').value,screen.width,screen.height,facing]);
  const frameChanged=sourceType==='camera'&&video.currentTime!==lastVideoTime;
  if(frameChanged||lastRenderedSource!==source||lastRenderKey!==key){
@@ -195,7 +329,7 @@ function animate(now){raf=0;if(!playing||!source||!renderer)return;const w=sourc
  fpsTime=now;frameCount=0;$('res').textContent=screen.width+' × '+screen.height}}
  catch(e){status('描画エラー: '+e.message,true);playing=false;return}}
  raf=requestAnimationFrame(animate)}
-function begin(){lastRenderedSource=null;lastRenderKey='';lastVideoTime=-1;fpsTime=0;frameCount=0;slowWindows=0;autoLimit=1280;if(!playing){playing=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)}$('empty').classList.add('hidden');$('shutter').disabled=false;$('live').classList.add('live');$('sourceLabel').textContent=sourceType==='camera'?'LIVE':'STILL';$('res').textContent='—'}
+function begin(){analysisTime=-1;analysisKey='';autoReady=false;sceneMetrics=null;lastRenderedSource=null;lastRenderKey='';lastVideoTime=-1;fpsTime=0;frameCount=0;slowWindows=0;autoLimit=1280;if(!playing){playing=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)}$('empty').classList.add('hidden');$('shutter').disabled=false;$('live').classList.add('live');$('sourceLabel').textContent=sourceType==='camera'?'LIVE':'STILL';$('res').textContent='—'}
 function stopTracks(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
 function stop(){cameraSeq++;if(recording&&recorder?.state==='recording')recorder.stop();stopTracks();playing=false;cancelAnimationFrame(raf);source=null;sourceType='';$('empty').classList.remove('hidden');$('shutter').disabled=true;$('live').classList.remove('live');$('sourceLabel').textContent='CAMERA OFF';$('meter').textContent='WEBGL 2';status('カメラ停止')}
 async function startCamera(){
