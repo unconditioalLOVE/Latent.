@@ -88,11 +88,12 @@ header .small{gap:6px;font-size:10px;letter-spacing:.015em}
 <div id="intents"></div>
 <div class="refrow"><button id="selectReference">参考写真を選ぶ</button><span id="refLabel">なし · 端末内で解析</span><button id="clearRef" class="hide">解除</button></div>
 </div>
-<div class="section"><details id="lookPanel"><summary>ルックを変更</summary><div class="looks" id="looks"></div></details></div>
+<div class="section"><details id="lookPanel"><summary>ルックを変更</summary><div class="looks" id="looks"></div><p id="lookHint" class="mask-hint">風景・夜景・人物に合わせて自動調整</p></details></div>
 <div class="section"><div class="control"><label for="strength">加工の強さ</label><input id="strength" type="range" min="0" max="100" value="100"><output id="strengthOut">100%</output></div>
-<details id="detailPanel"><summary>詳細設定（光・階調・色）</summary><p class="mask-hint">各項目の「比較例」で、今の景色を使って効果を確認できます。</p><div id="controls"></div><div class="section-title" style="margin-top:14px">明るさ別の色調整（画面全体）</div><p class="mask-hint">暗い場所・中くらい・明るい場所の色を別々に調整。位置を指定するには「部分補正」を使用。</p><div class="wheels" id="wheels"></div><button id="reset" style="color:#c7c9be;padding:7px">調整をリセット</button></details></div>
+<details id="detailPanel"><summary>詳細設定（光・階調・色）</summary><p class="mask-hint">各項目の「比較例」で、今の景色を使って効果を確認できます。</p><div id="controls"></div><div class="section-title" style="margin-top:14px">明るさ別の色調整（画面全体）</div><p class="mask-hint">暗い場所・中くらい・明るい場所の色を別々に調整。位置を指定するには「部分補正」を使用。</p><div class="wheels" id="wheels"></div><details><summary>外部LUT (.cube)</summary><p class="mask-hint">SDR（sRGB / Rec.709系）入力・出力の3D LUTのみ。Log / RAW専用LUTは適切に変換できません。</p><div class="refrow"><button id="lutPick">LUTを読み込む</button><span id="lutName">なし</span><button id="lutClear" class="hide">解除</button></div><div class="control"><label for="lutStrength">LUTの強さ</label><input id="lutStrength" type="range" min="0" max="100" value="100"><output id="lutStrengthOut">100%</output></div><input type="file" id="lutFile" accept=".cube,text/plain" class="hide"></details><button id="reset" style="color:#c7c9be;padding:7px">調整をリセット</button></details></div>
+<div class="section hide" id="cameraEvPanel"><div class="control"><label for="cameraEv">撮影時の露出補正</label><input id="cameraEv" type="range" min="-2" max="2" step="0.25" value="0"><output id="cameraEvOut">0 EV</output></div><p class="mask-hint">対応カメラのみ。センサー側に露出補正を要求します。</p></div>
 <div class="section"><div class="toolbar"><button id="quality">画質: AUTO</button><button id="stop">カメラを停止</button></div></div>
-<div class="footer"><span>LATENT ENGINE 0.5 · LOCAL GPU</span></div>
+<div class="footer"><span>LATENT ENGINE 0.6 · LOCAL GPU</span></div>
 </div>
 <div class="dock" id="dock">
 <div class="quickbar"><button id="lookName" aria-label="ルックの変更">Auto</button><button id="openAdjust" aria-expanded="false">調整</button><button id="openMask" aria-expanded="false">部分補正</button><button id="compare">元映像</button><button id="last" disabled>保存</button></div>
@@ -116,6 +117,8 @@ let lastRenderedSource=null,lastRenderKey='',lastVideoTime=-1,autoLimit=1280,slo
 let renderer=null,stream=null,source=null,sourceType='',facing='environment',ratioIndex=matchMedia('(orientation: portrait)').matches?1:0,quality=0,compare=false,playing=false,recording=false,recorder=null,blob=null,lastName='',mode='photo',active='Auto',raf=0,frameCount=0,fpsTime=0,cameraSeq=0;
 const ratios=[['4:3',4/3],['3:4',3/4],['16:9',16/9],['2.39:1',2.39],['1:1',1]];
 const looks={
+  Alpine:{exposure:.04,contrast:.34,shoulder:.43,shadow:.002,saturation:1.02,halation:.035,bloom:.025,grain:.015,local:.20,softness:.045,vignette:.025,print:.70,mono:0,separation:.55,lights:.20,toe:.27,flare:0,mist:.025,green:.08,warmth:.58,skinProtect:1},
+  Portrait:{exposure:.03,contrast:.25,shoulder:.45,shadow:.003,saturation:.94,halation:.045,bloom:.035,grain:.012,local:.12,softness:.07,vignette:.025,print:.38,mono:0,separation:.25,lights:.12,toe:.13,flare:0,mist:.02,green:0,warmth:.25,skinProtect:1},
   Cinema:{exposure:-.08,contrast:.29,shoulder:.48,shadow:.008,saturation:.98,halation:.26,bloom:.16,grain:.10,local:.18,softness:.09,vignette:.09,print:.38,mono:0,separation:.38,lights:.25,toe:.22,flare:.10,mist:.10,green:0,warmth:.20},
   Neon:{exposure:-.24,contrast:.39,shoulder:.34,shadow:.004,saturation:.95,halation:.62,bloom:.26,grain:.13,local:.14,softness:.13,vignette:.15,print:.38,mono:0,separation:.75,lights:.68,toe:.44,flare:.35,mist:.20,green:.05,warmth:.02},
   Dusk:{exposure:.02,contrast:.27,shoulder:.57,shadow:.012,saturation:.95,halation:.30,bloom:.13,grain:.10,local:.14,softness:.08,vignette:.08,print:.45,mono:0,separation:.42,lights:.38,toe:.20,flare:.09,mist:.09,green:0,warmth:.78},
@@ -127,10 +130,44 @@ const looks={
   Silver:{exposure:0,contrast:.40,shoulder:.32,shadow:.004,saturation:.75,halation:.08,bloom:.13,grain:.24,local:.21,softness:.08,vignette:.14,print:.20,mono:1,separation:0,lights:0,toe:.32,flare:0,mist:.08,green:0,warmth:0}
 };
 const zoneKeys=['shadowColor','midColor','highColor'];
-for(const look of Object.values(looks)) for(const key of zoneKeys) look[key]=[0,0,0];
+for(const [name,look] of Object.entries(looks)){
+ for(const key of zoneKeys)look[key]=[0,0,0];
+ look.skinProtect??=name==='Clean'?1:.88;
+ if(!['Alpine','Portrait'].includes(name)){
+  // Preserve distinctive existing looks but avoid digital noise, heavy corner falloff and fake haze.
+  look.grain*=.28;look.vignette*=.40;look.halation*=.68;look.bloom*=.65;look.mist*=.60;
+  look.toe*=.75;look.shadow*=.36;look.exposure=Math.max(look.exposure,-.23);
+ }
+}
 const neutralLook={...looks.Cinema,shadowColor:[0,0,0],midColor:[0,0,0],highColor:[0,0,0]};
 let autoBase={...neutralLook}, params={...neutralLook}, locked=false,manual={},reference=null,sceneMetrics=null,analysisTime=-1,analysisKey='',autoReady=false;
 let intention={brightness:50,depth:50,light:50,color:50,texture:50};
+let userLUT=null,lutRevision=0;
+function parseCube(text){
+ let size=0,domainMin=[0,0,0],domainMax=[1,1,1],values=[];
+ for(const line of text.split(/\r?\n/)){
+  const t=line.replace(/#.*$/,'').trim();if(!t)continue;
+  const parts=t.split(/\s+/),key=parts[0].toUpperCase();
+  if(key==='TITLE')continue;
+  if(key==='LUT_1D_SIZE'||key==='LUT_1D_INPUT_RANGE')throw Error('1D LUTには対応していません');
+  if(key==='LUT_3D_SIZE'){size=Number(parts[1]);if(!Number.isInteger(size)||size<2||size>65)throw Error('LUTサイズは2〜65に対応');continue}
+  if(['DOMAIN_MIN','DOMAIN_MAX','LUT_3D_INPUT_RANGE'].includes(key)){
+   if(key==='LUT_3D_INPUT_RANGE'){if(parts.length!==3)throw Error('入力範囲が無効');domainMin=Array(3).fill(Number(parts[1]));domainMax=Array(3).fill(Number(parts[2]));}
+   else{const v=parts.slice(1).map(Number);if(v.length!==3||v.some(x=>!Number.isFinite(x)))throw Error('入力範囲が無効');if(key==='DOMAIN_MIN')domainMin=v;else domainMax=v;}continue;
+  }
+  const v=parts.map(Number);if(v.length!==3||v.some(x=>!Number.isFinite(x)))throw Error('LUTに未対応の行があります');
+  values.push(v);if(values.length>65**3)throw Error('LUTが大きすぎます');
+ }
+ if(!size||values.length!==size**3||domainMin.some((x,i)=>!Number.isFinite(x)||!Number.isFinite(domainMax[i])||domainMax[i]<=x))throw Error('LUTデータ数または入力範囲が正しくありません');
+ const data=new Uint8Array(values.length*4);for(let i=0;i<values.length;i++){for(let j=0;j<3;j++)data[i*4+j]=Math.round(clamp(values[i][j],0,1)*255);data[i*4+3]=255}
+ return {size,domainMin,domainMax,data};
+}
+$('lutPick').onclick=()=>$('lutFile').click();
+$('lutFile').onchange=async()=>{const f=$('lutFile').files[0];if(!f)return;try{if(f.size>16*1024*1024)throw Error('16MBより大きなLUTは読み込めません');const lut=parseCube(await f.text());userLUT={...lut,revision:++lutRevision};$('lutName').textContent=f.name;$('lutClear').classList.remove('hide');status('外部LUTを適用しました')}catch(e){status('LUT: '+e.message,true)}$('lutFile').value=''};
+$('lutClear').onclick=()=>{userLUT=null;lutRevision++;$('lutClear').classList.add('hide');$('lutName').textContent='なし'};
+$('lutStrength').oninput=()=>{$('lutStrengthOut').textContent=$('lutStrength').value+'%';lutRevision++};
+function activeLUT(){return userLUT?{...userLUT,strength:+$('lutStrength').value/100}:null}
+
 const sampleCanvas=document.createElement('canvas');sampleCanvas.width=80;sampleCanvas.height=60;
 const sampleContext=sampleCanvas.getContext('2d',{willReadFrequently:true});
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -162,34 +199,35 @@ function suggest(m,ref=null){
  const p={...neutralLook},range=m.p90-m.p10;
  const dark=clamp((.35-m.p50)/.26,0,1),high=clamp((m.p98-.70)/.28,0,1),contrast=clamp((range-.25)/.45,0,1);
  const neon=clamp(m.neon*16,0,1),nature=clamp(m.green*2.8,0,1),sparse=clamp(1-m.bright*3.5,0,1);
- // Exposure target tracks existing lighting rather than normalizing every frame to daylight.
- const target=ref?mix(m.p50,ref.p50,.30):mix(m.p50,.46,.18*(1-dark));
- p.exposure=clamp(Math.log2(Math.max(linear(target),.012)/Math.max(linear(m.p50),.012))*.8-high*.12,-.30,.30);
- p.contrast=clamp(.31-.18*contrast+.09*dark,.11,.40);
- p.shoulder=clamp(.24+.46*high+.07*neon,.22,.78);
- p.shadow=clamp(.006+.015*(1-contrast)+.006*dark,.004,.033);
- p.toe=clamp(.10+.22*dark+.10*(1-contrast)-.11*contrast,.025,.44);
- p.saturation=clamp(1.06-m.sat*.32-nature*.08,.76,1.08);
- p.separation=clamp(.26+.28*dark+.10*neon-.12*nature,.16,.63);
- p.warmth=clamp(.16+.40*nature+.11*m.warm-.12*dark,.02,.60);
- p.green=clamp((m.green-m.cool)*.63,0,.36);
- p.lights=clamp(.14+.55*neon+.11*dark,.10,.75);
- p.halation=clamp(.045+.42*neon+.21*dark*sparse,.04,.62);
- p.bloom=clamp(.045+.18*dark*sparse+.10*neon,.04,.31);
- p.mist=clamp(.035+.12*dark*sparse+.05*neon,.03,.22);
- p.flare=clamp(.015+.18*neon+.11*dark*sparse,.005,.30);
- p.local=clamp(.18+.12*nature-.08*contrast,.10,.31);
- p.softness=clamp(.07+.05*dark+.04*high,.05,.17);
- p.grain=clamp(.075+.035*dark+.03*nature,.06,.17);
- p.vignette=clamp(.035+.07*dark,.03,.12);
- p.print=clamp(.30+.15*nature,.25,.50);
+ // Preserve intended low-key lighting. Correct under/overexposure gently, never normalize night to daylight.
+ const target=ref?mix(m.p50,ref.p50,.22):mix(m.p50,.43,.17*(1-dark));
+ p.exposure=clamp(Math.log2(Math.max(linear(target),.009)/Math.max(linear(m.p50),.009))*.65+dark*.12-high*.045,-.22,.34);
+ p.contrast=clamp(.37-.23*contrast-.08*dark,.10,.37);
+ p.shoulder=clamp(.22+.36*high+.09*neon,.22,.70);
+ p.shadow=clamp(.0008+.0018*(1-contrast)+.001*dark,.0005,.004);
+ p.toe=clamp(.12+.10*(1-contrast)-.07*dark,.04,.25);
+ p.saturation=clamp(1.02-m.sat*.15,.86,1.04);
+ p.separation=clamp(.28+.10*dark+.12*neon+.15*nature,.20,.62);
+ p.warmth=clamp(.18+.32*nature+.07*m.warm-.08*dark,.08,.58);
+ p.green=0;
+ p.lights=clamp(.10+.45*neon,.08,.58);
+ p.halation=clamp(.025+.28*neon+.07*dark*sparse,.02,.34);
+ p.bloom=clamp(.025+.07*dark*sparse+.08*neon,.02,.17);
+ p.mist=clamp(.015+.035*dark*sparse+.025*neon,.01,.09);
+ p.flare=clamp(.005+.08*neon,.003,.10);
+ p.local=clamp(.13+.11*nature-.04*contrast-.055*dark,.06,.26);
+ p.softness=clamp(.045+.07*dark+.02*high,.04,.14);
+ p.grain=clamp(.012+.012*(1-dark),.008,.025);
+ p.vignette=.02;
+ p.print=clamp(.43+.23*nature-.09*dark,.32,.72);
+ p.skinProtect=1;
  if(ref){
   const refRange=ref.p90-ref.p10;
   p.contrast=clamp(p.contrast+(refRange-range)*.28,.05,.52);
   p.saturation=clamp(p.saturation+(ref.sat-m.sat)*.7,.60,1.30);
   // Reference match uses relative RGB chroma in three luminance regions; never reproduces scene content.
-  for(let j=0;j<3;j++){const a=m.zones[j],b=ref.zones[j];p[zoneKeys[j]]=a.n>15&&b.n>15?a.avg.map((v,k)=>clamp((b.avg[k]-v)*.43,-.36,.36)):[0,0,0]}
-  p.separation*=.65;p.warmth*=.70;
+  for(let j=0;j<3;j++){const a=m.zones[j],b=ref.zones[j];p[zoneKeys[j]]=a.n>15&&b.n>15?a.avg.map((v,k)=>clamp((b.avg[k]-v)*.22,-.18,.18)):[0,0,0]}
+  p.separation*=.78;p.warmth*=.80;
  }
  return p;
 }
@@ -200,7 +238,7 @@ function effective(){
  p.contrast=clamp(p.contrast+d*.23,0,.65);p.toe=clamp(p.toe+d*.22,0,1);p.local=clamp(p.local+d*.13,0,.5);
  p.bloom=clamp(p.bloom+l*.23,0,.7);p.halation=clamp(p.halation+l*.34,0,.8);p.mist=clamp(p.mist+l*.15,0,.6);p.flare=clamp(p.flare+l*.10,0,.8);p.shoulder=clamp(p.shoulder+l*.10,0,.9);
  p.saturation=clamp(p.saturation+c*.26,0,1.4);p.separation=clamp(p.separation+c*.28,0,1);p.lights=clamp(p.lights+c*.22,0,1);
- p.grain=clamp(p.grain+t*.22,0,.5);p.softness=clamp(p.softness+t*.085,0,.5);p.print=clamp(p.print+t*.14,0,1);
+ p.grain=clamp(p.grain+t*.085,0,.5);p.softness=clamp(p.softness+t*.085,0,.5);p.print=clamp(p.print+c*.28,0,1);
  params={...p,...manual};
  for(const [key] of settings){const input=$('p-'+key),o=$('o-'+key);if(input&&document.activeElement!==input){input.value=params[key];o.textContent=params[key].toFixed(2)}}
 }
@@ -208,8 +246,8 @@ function updateAdvice(m){
  if(active!=='Auto'){$('sceneName').textContent=active+' · 手動ルック';$('sceneStatus').textContent='MANUAL LOOK';$('sceneHint').textContent='基本調整と詳細設定で自由に変更できます。Autoに戻すとシーンを再解析します。';return}
  if(!m)return;
  const range=m.p90-m.p10;
- let name='自然光・中間調',hint='光と影の階調を緩やかに分け、色を選択的に深くしています。';
- if(m.p50<.29){name='暗部が多い場面';hint='影の深さを維持しながら、光源周辺だけを拡散させます。暗く感じたら詳細の露出を少し上げてください。'}
+ let name='自然光・中間調',hint='中間調と彩度の高い色を分離し、色の明るさを個別に調整しています。';
+ if(m.p50<.29){name='暗部が多い場面';hint='暗部を潰さず、人工的な粒子を抑え、光源だけに控えめな拡散を加えます。暗く感じたら明るさを上げてください。'}
  else if(m.green>.16){name='緑や自然色が多い場面';hint='緑を過剰に鮮やかにせず、陰影と明るい岩肌・空の階調を分離します。光の拡散は控えめです。'}
  else if(range>.63){name='明暗差が大きい場面';hint='強い光を柔らかく圧縮し、暗部が潰れすぎないようコントラストを抑えています。'}
  else if(range<.34){name='柔らかな光の場面';hint='元の映像の平坦さを軽減し、局所的な陰影と立体感を補います。'}
@@ -231,7 +269,7 @@ function analyzeScene(w,h,now,force=false){
 }
 function forceAnalyze(){analysisTime=-1;analysisKey='';autoReady=false;if(source){const w=sourceType==='camera'?video.videoWidth:source.naturalWidth,h=sourceType==='camera'?video.videoHeight:source.naturalHeight;if(w&&h)analyzeScene(w,h,performance.now(),true)}}
 
-const settings=[['exposure','露出',-1,1,.01],['contrast','コントラスト',0,.65,.01],['shoulder','ハイライト',0,.9,.01],['shadow','ブラックの持上げ',0,.12,.002],['saturation','彩度',0,1.4,.01],['halation','ハレーション',0,.8,.01],['bloom','光の拡散',0,.7,.01],['grain','フィルム粒子',0,.5,.01],['local','局所コントラスト',0,.5,.01],['softness','レンズの柔らかさ',0,.5,.01],['vignette','周辺減光',0,.5,.01],['print','色材の近似',0,1,.01],['separation','色の階調分離',0,1,.01],['lights','光源の発色',0,1,.01],['toe','暗部の締まり',0,1,.01],['flare','横方向のフレア',0,.8,.01],['mist','広域の光拡散',0,.6,.01],['green','影のグリーン',0,1,.01],['warmth','明部の琥珀色',0,1,.01]];
+const settings=[['exposure','露出',-1,1,.01],['contrast','コントラスト',0,.65,.01],['shoulder','ハイライト',0,.9,.01],['shadow','ブラックの持上げ',0,.12,.002],['saturation','彩度',0,1.4,.01],['halation','ハレーション',0,.8,.01],['bloom','光の拡散',0,.7,.01],['grain','フィルム粒子',0,.5,.01],['local','局所コントラスト',0,.5,.01],['softness','レンズの柔らかさ',0,.5,.01],['vignette','周辺減光',0,.5,.01],['print','色の密度',0,1,.01],['skinProtect','肌色の保護',0,1,.01],['separation','色の階調分離',0,1,.01],['lights','光源の発色',0,1,.01],['toe','暗部の締まり',0,1,.01],['flare','横方向のフレア',0,.8,.01],['mist','広域の光拡散',0,.6,.01],['green','影のグリーン',0,1,.01],['warmth','明部の琥珀色',0,1,.01]];
 const examples={
  exposure:['暗い写真を明るくしたいとき。上げすぎると白い部分が飛びやすい。','暗い','明るい',-.65,.65],
  contrast:['建物や山の立体感を強めたいとき。強くすると明暗の差が広がる。','柔らかい','くっきり',0,.6],
@@ -244,7 +282,8 @@ const examples={
  local:['岩肌や建物の細かな陰影を出す。強くすると質感がはっきりする。','平坦','質感が強い',0,.5],
  softness:['肌や光の輪郭を少し柔らかくする。強すぎると細部が失われる。','鮮明','柔らかい',0,.5],
  vignette:['視線を中央へ集めたいとき。周辺だけを暗くする。','均一','周辺が暗い',0,.5],
- print:['色の混ざり方をフィルム風に近づける。肌以外の色の変化は控えめ。','標準','色材風',0,1],
+ print:['鮮やかさを一律に上げるのではなく、色の濃い部分の明るさと発色を調整。水や緑、赤の深みを作る。','標準','深い色',0,1],
+ skinProtect:['肌色に近い橙・赤系の色を過度な色相変化から保護。人物認識ではなく、色の範囲による処理です。','保護なし','肌色を保つ',0,1],
  separation:['参考写真のように、暗い色と明るい色の関係に奥行きを作る。','分離弱め','分離強め',0,1],
  lights:['ネオンや信号、色のある照明を際立たせる。既に色のついた光ほど変化する。','控えめ','発色が強い',0,1],
  toe:['夜の影を深く締めたいとき。上げすぎると影の細部が見えにくくなる。','影が柔らかい','影が深い',0,1],
@@ -263,7 +302,7 @@ function renderExample(key,box){
  if(!w||!h)throw Error('映像を準備中');
  const snap=document.createElement('canvas'),scale=Math.min(1,640/Math.max(w,h));snap.width=Math.max(2,Math.round(w*scale));snap.height=Math.max(2,Math.round(h*scale));snap.getContext('2d').drawImage(source,0,0,snap.width,snap.height);
  const ar=ratios[ratioIndex][1],ow=Math.round(Math.min(290,260*ar)),oh=Math.round(ow/ar);demoCanvas.width=ow;demoCanvas.height=oh;
- [...pair.querySelectorAll('canvas')].forEach((c,i)=>{c.width=ow;c.height=oh;demoRenderer.render(snap,snap.width,snap.height,ow,oh,sourceType==='camera'&&facing==='user',{...params,[key]:e[3+i]},1,7);c.getContext('2d').drawImage(demoCanvas,0,0);});
+ [...pair.querySelectorAll('canvas')].forEach((c,i)=>{c.width=ow;c.height=oh;demoRenderer.render(snap,snap.width,snap.height,ow,oh,sourceType==='camera'&&facing==='user',{...params,[key]:e[3+i]},1,7,null,activeLUT());c.getContext('2d').drawImage(demoCanvas,0,0);});
  pair.classList.remove('hide');msg.textContent='同じ瞬間・この項目だけ変更';
  }catch(err){pair.classList.add('hide');msg.textContent='比較を表示できません。'+err.message}
 }
@@ -284,11 +323,12 @@ for(const [key,label,min,max,step] of settings){
  row.append(box);help.classList.add('active');help.setAttribute('aria-expanded','true');openedExample={button:help,box};renderExample(key,box);
  };
 }
-for(const name of ['Auto',...Object.keys(looks)]){const b=document.createElement('button');b.textContent=name;b.classList.toggle('active',active===name);b.onclick=()=>selectLook(name);$('looks').append(b)}
-function selectLook(name){active=name;$('lookName').textContent=name;locked=false;manual={};intention={brightness:50,depth:50,light:50,color:50,texture:50};for(const k of Object.keys(intention)){$('intent-'+k).value=50;$('intentOut-'+k).textContent='0';}for(const key of zoneKeys){$('color-'+key).value='#808080';$('colorAmount-'+key).value=0;}[...$('looks').children].forEach(b=>b.classList.toggle('active',b.textContent===name));$('lockAuto').disabled=name!=='Auto';$('lockAuto').textContent='自動調整を固定';$('lockAuto').classList.remove('active');$('lockAuto').setAttribute('aria-pressed','false');if(name==='Auto')forceAnalyze();effective();updateAdvice(sceneMetrics)}
+const lookHelp={Auto:'風景・夜景・人物に合わせて自動調整',Alpine:'風景：水の深い青緑、落ち着いた草木、暖かい明部。',Portrait:'人物：自然な肌色と暗部の階調を優先。',Cinema:'汎用：自然な色の分離と柔らかな明部。',Neon:'夜の街：実際の色のある光源を強調。',Dusk:'夕景：明るい色を暖かく、影を涼しい色に。',Night:'夜景：暗部の階調と控えめな光のにじみ。',Green:'緑を含む暗い色の処理。',Print:'濃度感を意識したプリント調。',Negative:'柔らかな低コントラスト。',Clean:'素材をなるべく維持。',Silver:'モノクロ。'};
+for(const name of ['Auto',...Object.keys(looks)]){const b=document.createElement('button');b.textContent=name==='Alpine'?'Alpine · 風景':name==='Portrait'?'Portrait · 人物':name;b.dataset.look=name;b.classList.toggle('active',active===name);b.onclick=()=>selectLook(name);$('looks').append(b)}
+function selectLook(name){active=name;$('lookName').textContent=name;$('lookHint').textContent=lookHelp[name]||'';locked=false;manual={};intention={brightness:50,depth:50,light:50,color:50,texture:50};for(const k of Object.keys(intention)){$('intent-'+k).value=50;$('intentOut-'+k).textContent='0';}for(const key of zoneKeys){$('color-'+key).value='#808080';$('colorAmount-'+key).value=0;}[...$('looks').children].forEach(b=>b.classList.toggle('active',b.dataset.look===name));$('lockAuto').disabled=name!=='Auto';$('lockAuto').textContent='自動調整を固定';$('lockAuto').classList.remove('active');$('lockAuto').setAttribute('aria-pressed','false');if(name==='Auto')forceAnalyze();effective();updateAdvice(sceneMetrics)}
 for(const [key,label] of [['brightness','明るさ'],['depth','奥行き・陰影'],['light','光の存在感'],['color','色の深さ'],['texture','フィルム感']]){
  const row=document.createElement('div');row.className='intention';const lb=document.createElement('label');lb.htmlFor='intent-'+key;lb.textContent=label;const i=document.createElement('input');Object.assign(i,{id:'intent-'+key,type:'range',min:0,max:100,value:50});const o=document.createElement('output');o.id='intentOut-'+key;o.textContent='0';
- i.oninput=()=>{intention[key]=+i.value;const v=+i.value-50;o.textContent=(v>0?'+':'')+v;const groups={brightness:['exposure'],depth:['contrast','toe','local'],light:['bloom','halation','mist','flare','shoulder'],color:['saturation','separation','lights'],texture:['grain','softness','print']};for(const k of groups[key])delete manual[k];effective();updateAdvice(sceneMetrics)};
+ i.oninput=()=>{intention[key]=+i.value;const v=+i.value-50;o.textContent=(v>0?'+':'')+v;const groups={brightness:['exposure'],depth:['contrast','toe','local'],light:['bloom','halation','mist','flare','shoulder'],color:['saturation','separation','lights','print'],texture:['grain','softness']};for(const k of groups[key])delete manual[k];effective();updateAdvice(sceneMetrics)};
  row.append(lb,i,o);$('intents').append(row);
 }
 for(const [i,key] of zoneKeys.entries()){
@@ -373,25 +413,55 @@ void main(){frag=texture(src,uv)*.227027;frag+=(texture(src,uv+dir*1.384615)+tex
 const finalShader=`#version 300 es
 ${common}
 uniform sampler2D src,glow,mistTex,flareTex,maskTex;
+uniform highp sampler3D cubeTex;
+uniform vec3 cubeMin,cubeMax;
+uniform float cubeMix,cubeSize;
 uniform vec2 crop,px,res;
 uniform int mirror;
 uniform float exposure,contrast,shoulder,shadow,saturation,halo,bloom,grain,localC,softness,vig,printC,mono,amount,frame,separation,lights,toe,flare,mist,green,warmth;
 uniform vec3 shadowColor,midColor,highColor;
 uniform vec4 maskExposure,maskContrast,maskSaturation,maskWarmth;
-uniform float localOn;
+uniform float localOn,skinProtect;
 vec3 base(vec2 v){v=(v-.5)*crop+.5;if(mirror==1)v.x=1.-v.x;return lin(texture(src,v).rgb);}
 float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7))+mod(frame,4096.)*17.0)*43758.5453);}
 float peak(vec3 c){return max(max(c.r,c.g),c.b);}
 float low(vec3 c){return min(min(c.r,c.g),c.b);}
+// Oklab perceptual coordinates: independently control lightness, chroma and hue.
+vec3 toLab(vec3 c){
+ vec3 lms=vec3(dot(c,vec3(.4122214708,.5363325363,.0514459929)),dot(c,vec3(.2119034982,.6806995451,.1073969566)),dot(c,vec3(.0883024619,.2817188376,.6299787005)));
+ vec3 q=pow(max(lms,vec3(0.)),vec3(1./3.));
+ return vec3(dot(q,vec3(.2104542553,.7936177850,-.0040720468)),dot(q,vec3(1.9779984951,-2.4285922050,.4505937099)),dot(q,vec3(.0259040371,.7827717662,-.8086757660)));
+}
+vec3 fromLab(vec3 c){
+ vec3 q=vec3(c.x+.3963377774*c.y+.2158037573*c.z,c.x-.1055613458*c.y-.0638541728*c.z,c.x-.0894841775*c.y-1.2914855480*c.z);
+ q=q*q*q;
+ return vec3(dot(q,vec3(4.0767416621,-3.3077115913,.2309699292)),dot(q,vec3(-1.2684380046,2.6097574011,-.3413193965)),dot(q,vec3(-.0041960863,-.7034186147,1.7076147010)));
+}
+float hueBand(vec2 n,vec2 axis,float inner,float outer){return smoothstep(outer,inner,dot(n,axis));}
+vec2 rot(vec2 p,float angle){float s=sin(angle),c=cos(angle);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 float tone(float x){
+ // Monotonic film-like toe and shoulder. No clipping or lifted-gray black point by default.
  x=max(x,0.);
- float power=1.+contrast*.92;
- float y=.18*pow(x/.18,power);
- float toeMask=1.-smoothstep(.002,.19,x);
- y*=1.-toe*.67*toeMask;
- float k=max(y-.30,0.);
- y=min(y,.30)+k/(1.+shoulder*k*1.25);
- return y+shadow*(1.-clamp(y,0.,1.))*smoothstep(0.,.07,x+.008);
+ float p=1.+contrast*.53;
+ float y=.18*pow(x/.18,p);
+ y*=1.-toe*.26*(1.-smoothstep(.002,.12,y));
+ float knee=.76-shoulder*.49;
+ float h=max(y-knee,0.),span=1.-knee;
+ y=min(y,knee)+span*(1.-exp(-h/span));
+ return min(.9995,y+shadow*(1.-y)*smoothstep(0.,.025,x));
+}
+// Chroma-preserving display gamut compression: shorten the chroma ray only when necessary.
+vec3 displayGamut(vec3 q){
+ q.x=clamp(q.x,0.,.999);
+ vec3 rgb=fromLab(q);
+ if(low(rgb)>=0.&&peak(rgb)<=1.)return rgb;
+ float a=0.,b=1.;
+ for(int j=0;j<7;j++){
+  float t=(a+b)*.5;
+  vec3 test=fromLab(vec3(q.x,q.yz*t));
+  if(low(test)>=0.&&peak(test)<=1.)a=t;else b=t;
+ }
+ return clamp(fromLab(vec3(q.x,q.yz*a)),0.,1.);
 }
 void main(){
  vec3 raw=base(uv);
@@ -402,63 +472,75 @@ void main(){
  vec3 farGlow=texture(mistTex,uv).rgb;
  vec3 stretch=texture(flareTex,uv).rgb;
  float l=lum(c);
- // Large-scale detail separated from the raw camera's high-frequency sharpening.
- float diff=clamp((l-b.a)*localC*.33,-.045,.045);
- c=max(c+diff*c/max(l,.06),0.);
- c=mix(c,neighbors,softness*.75);
+ // Local contrast only where genuine luminance differences exist, avoiding inflated black levels.
+ float detail=clamp(log2((l+.015)/(b.a+.015)),-.65,.65);
+ float detailWeight=smoothstep(.012,.065,l)*(1.-smoothstep(.65,1.2,l));
+ c*=exp2(detail*localC*detailWeight);
+ c=mix(c,neighbors,softness*.55);
  float p=peak(c);
- float brightMask=max(smoothstep(.36,.85,lum(c)),smoothstep(.48,.96,p)*.82);
+ float brightMask=max(smoothstep(.44,.90,lum(c)),smoothstep(.62,1.,p)*.72);
  vec3 core=c*brightMask;
- // Bloom follows the actual emitter color. Halation responds to light outside its core.
- vec3 spill=max(b.rgb-core*.70,0.);
+ // Lens effects are constrained to real high intensity sources.
+ vec3 spill=max(b.rgb-core*.78,0.);
  float redHalo=dot(spill,vec3(.62,.30,.08));
- c+=b.rgb*bloom*.36+farGlow*mist*.42;
- c+=vec3(1.,.23,.045)*redHalo*halo*1.35;
- c+=stretch*flare*.24;
+ c+=b.rgb*bloom*.20+farGlow*mist*.27;
+ c+=vec3(1.,.25,.075)*redHalo*halo*.84;
+ c+=stretch*flare*.18;
  float before=lum(c),after=tone(before);
- c*=after/max(before,.0001);
- float y=lum(c),mx=peak(c),mn=low(c);
- float chroma=(mx-mn)/max(mx,.015);
- float skin=smoothstep(.018,.10,c.r-c.b)*smoothstep(.0,.07,c.g-c.b)*(1.-smoothstep(.035,.18,c.r-c.g-.02))*smoothstep(.035,.18,y);
- // Color separation weighted by exposure and existing colors, not a full-frame tint.
- float shadowZone=smoothstep(.006,.05,y)*(1.-smoothstep(.16,.52,y));
- float lightZone=smoothstep(.23,.80,max(y,mx*.7));
- float protect=1.-skin*.73;
- float zone=shadowZone*separation*protect;
- vec3 teal=mix(vec3(-.28,.07,.17),vec3(-.24,.24,-.04),green);
- c+=teal*y*zone;
- c+=vec3(.18,.035,-.15)*y*lightZone*warmth*protect;
- // Independent chromatic controls across smoothly blended luminance zones.
- float zY=enc(vec3(clamp(y,0.,1.))).r;
- float zs=(1.-smoothstep(.18,.44,zY))*smoothstep(.005,.075,zY);
- float zh=smoothstep(.54,.92,zY);
- float zm=max(0.,1.-zs-zh)*smoothstep(.005,.10,zY);
- c+=y*(shadowColor*zs+midColor*zm+highColor*zh);c=max(c,vec3(0.));
- // Saturated reds/ambers and cyan/greens receive independent chroma response.
- y=lum(c);mx=peak(c);mn=low(c);
- float sourceChroma=(mx-mn)/max(mx,.015);
- float maxWarm=smoothstep(.015,.12,c.r-max(c.g,c.b));
- float maxCool=smoothstep(.008,.11,max(c.g,c.b)-c.r);
- float emitter=smoothstep(.24,.82,mx);
- float selective=(maxWarm*.8+maxCool*.64)*emitter*lights;
- float sat=mix(saturation,1.,skin*.56)*(1.+selective);
- // Dark chroma tapers smoothly toward black; strong highlights retain chromatic detail.
- sat*=mix(1.-separation*.15,1.,smoothstep(.008,.10,y));
- c=mix(vec3(y),c,sat);
- vec3 dye=vec3(c.r-.032*c.g+.029*c.b,c.g+.021*c.r-.021*c.b,c.b+.042*c.g-.038*c.r);
- c=mix(c,dye,printC*(1.-skin*.6));
- c=max(c,vec3(0.));c=mix(c,vec3(lum(c)),mono);
- // Preserve hue while gently compressing out-of-gamut emitters.
- float high=peak(c);
- if(high>.84){float compressed=.84+(high-.84)/(1.+max(high-.84,0.)*2.8);c*=compressed/max(high,.0001);}
- vec2 d=(uv-.5)*2.;c*=1.-vig*min(dot(d,d)*.46,1.);
- // Grain modulates measured density; very dark areas remain relatively clean.
- float n=(hash(floor(uv*res*.64))+hash(floor(uv*res*1.11)+15.)-1.);
+ c*=after/max(before,.00001);
+ vec3 q=toLab(c);
+ vec3 rawQ=toLab(raw);
+ float ch=length(q.yz), rawCh=length(rawQ.yz);
+ vec2 axis=q.yz/max(ch,.0001), rawAxis=rawQ.yz/max(rawCh,.0001);
+ // Hue-qualified protection: this is not face segmentation. Restrict it to plausible skin chroma/lightness.
+ float skinHue=hueBand(rawAxis,vec2(.75,.66),.92,.52);
+ float skin=skinHue*smoothstep(.019,.045,rawCh)*(1.-smoothstep(.14,.23,rawCh))*smoothstep(.24,.40,rawQ.x);
+ float protect=clamp(skin*skinProtect,0.,1.);
+ float foliage=hueBand(axis,vec2(-.82,.57),.97,.48);
+ float aqua=hueBand(axis,vec2(-.92,-.39),.97,.38);
+ float blue=hueBand(axis,vec2(-.12,-.99),.98,.56);
+ float amber=hueBand(axis,vec2(.32,.95),.98,.66);
+ float warmRed=hueBand(axis,vec2(.91,.41),.95,.55);
+ float colorWeight=smoothstep(.014,.055,ch);
+ // Selective hue curves: greens drift toward olive, cyan/water deepens, blue remains blue.
+ float angle=printC*colorWeight*(-.14*foliage+.07*aqua-.04*blue-.055*amber)*(1.-protect*.92);
+ q.yz=rot(q.yz,angle);
+ float densityWeight=colorWeight*(.62*foliage+.88*aqua+.58*blue+.44*warmRed+.18*amber);
+ float beforeDensity=q.x;
+ q.x-=min(.034,printC*ch*(.28+.37*densityWeight))*densityWeight*(1.-protect*.93);
+ q.yz*=mix(1.,q.x/max(beforeDensity,.001),.65);
+ float satCurve=1.+printC*(.12*aqua+.05*blue+.07*warmRed-.14*foliage-.04*amber)*colorWeight;
+ float shadowZone=smoothstep(.12,.32,q.x)*(1.-smoothstep(.42,.72,q.x));
+ float lightZone=smoothstep(.50,.78,q.x)*(1.-smoothstep(.93,1.,q.x));
+ float midZone=max(0.,1.-shadowZone-lightZone)*smoothstep(.12,.3,q.x);
+ // Grading is limited to tonal zones, with a much smaller shift on skin-like colors.
+ float gradeProtect=1.-protect*.95;
+ float chromaTaper=smoothstep(.12,.28,q.x)*(1.-.56*smoothstep(.83,1.,q.x));
+ q.yz*=mix(1.,chromaTaper,.42*printC);
+ q.yz*=mix(saturation,1.,protect*.75)*mix(satCurve,1.,protect*.88);
+ float emitter=smoothstep(.60,.91,q.x)*colorWeight*lights;
+ q.yz*=1.+emitter*.30*(1.-protect);
+ vec2 cool=mix(vec2(-.016,-.019),vec2(-.027,.006),green);
+ q.yz+=cool*shadowZone*separation*gradeProtect*(1.-.60*colorWeight);
+ q.yz+=vec2(.009,.019)*lightZone*warmth*gradeProtect*(1.-.40*colorWeight);
+ // Manual color wheels and reference offsets remain linear-light, with stable luminance.
+ vec3 rgb=displayGamut(q);
+ float y=lum(rgb);
+ vec3 delta=(shadowColor*shadowZone+midColor*midZone+highColor*lightZone);
+ delta-=vec3(lum(delta));
+ rgb=max(rgb+y*delta*(1.-protect*.45),vec3(0.));
+ q=toLab(rgb);
+ q.yz*=1.-mono;
+ c=displayGamut(q);
+ vec2 d=(uv-.5)*2.;c*=1.-vig*min(dot(d,d)*.45,1.);
+ // Fine luminance grain, not heavy digital color noise, and almost none in black regions.
+ float n=(hash(floor(uv*res*.82))+hash(floor(uv*res*1.11)+15.)-1.);
  float density=lum(c);
- float response=(.18+.82*exp(-pow((density-.25)*3.6,2.)))*smoothstep(.001,.035,density);
- c*=exp2(n*grain*.40*response);
- c+=n*grain*.035*response;
- vec3 outColor=lin(mix(enc(clamp(raw,0.,1.)),enc(clamp(c,0.,1.)),amount));
+ float response=(.18+.82*exp(-pow((density-.25)*3.4,2.)))*smoothstep(.009,.055,density);
+ c*=exp2(n*grain*.28*response);
+ vec3 grade=enc(clamp(c,0.,1.));
+ if(cubeMix>.001){vec3 coords=clamp((grade-cubeMin)/max(cubeMax-cubeMin,vec3(.00001)),0.,1.);coords=(coords*(cubeSize-1.)+.5)/cubeSize;grade=mix(grade,texture(cubeTex,coords).rgb,cubeMix);}
+ vec3 outColor=lin(mix(enc(clamp(raw,0.,1.)),grade,amount));
  if(localOn>.5){
   vec4 weights=texture(maskTex,uv);
   float ev=dot(weights,maskExposure);
@@ -474,7 +556,7 @@ void main(){
   outColor*=vec3(exp2(tint*.32),1.,exp2(-tint*.40));
   outColor=max(outColor,vec3(0.));
   float maxc=peak(outColor);
-  if(maxc>1.)outColor/=maxc;
+  if(maxc>1.){float compressed=1.-.01*exp(-(maxc-1.)*2.);outColor*=compressed/maxc;}
  }
  frag=vec4(enc(clamp(outColor,0.,1.)),1.);
 }
@@ -484,15 +566,21 @@ function buildRenderer(gl){
  function shader(type,code){const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
  function program(fs){const p=gl.createProgram(),v=shader(gl.VERTEX_SHADER,vertex),f=shader(gl.FRAGMENT_SHADER,fs);gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return {p,u:new Map()}}
  function tex(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
- const original=tex(),maskTexture=tex(),stages=Array.from({length:5},()=>({t:tex(),f:gl.createFramebuffer()}));
+ const original=tex(),maskTexture=tex(),cubeTexture=gl.createTexture(),stages=Array.from({length:5},()=>({t:tex(),f:gl.createFramebuffer()}));
  const p1=program(extract),p2=program(blur),p3=program(finalShader);gl.bindVertexArray(gl.createVertexArray());gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
- let tw=0,th=0,sw=0,sh=0,maskRevision=-1;
- function uniform(p,k,...v){if(!p.u.has(k))p.u.set(k,gl.getUniformLocation(p.p,k));const u=p.u.get(k);if(v.length===4)gl.uniform4f(u,...v);else if(v.length===3)gl.uniform3f(u,...v);else if(v.length===2)gl.uniform2f(u,...v);else if(['src','glow','mistTex','flareTex','maskTex','mirror'].includes(k))gl.uniform1i(u,v[0]);else gl.uniform1f(u,v[0])}
+ let tw=0,th=0,sw=0,sh=0,maskRevision=-1,cubeRevision=-1;
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,cubeTexture);
+ for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,k,gl.LINEAR);
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(gl.TEXTURE_3D,k,gl.CLAMP_TO_EDGE);
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,2,2,2,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(32));gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+ gl.activeTexture(gl.TEXTURE0);
+
+ function uniform(p,k,...v){if(!p.u.has(k))p.u.set(k,gl.getUniformLocation(p.p,k));const u=p.u.get(k);if(v.length===4)gl.uniform4f(u,...v);else if(v.length===3)gl.uniform3f(u,...v);else if(v.length===2)gl.uniform2f(u,...v);else if(['src','glow','mistTex','flareTex','maskTex','cubeTex','mirror'].includes(k))gl.uniform1i(u,v[0]);else gl.uniform1f(u,v[0])}
  function bind(p,target,w,h){gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,w,h)}
  function settex(p,name,t,unit){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);uniform(p,name,unit)}
  function draw(){gl.drawArrays(gl.TRIANGLES,0,3)}
  function size(w,h){const a=Math.max(1,Math.floor(w/4)),b=Math.max(1,Math.floor(h/4));if(a===tw&&b===th)return;tw=a;th=b;for(const s of stages){gl.bindTexture(gl.TEXTURE_2D,s.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,tw,th,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,s.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,s.t,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('映像バッファを作成できません')}gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
- return {render(src,w,h,outW,outH,mir,p,amount,time,local=null){size(outW,outH);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,original);if(w!==sw||h!==sh){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);sw=w;sh=h}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
+ return {render(src,w,h,outW,outH,mir,p,amount,time,local=null,lut=null){size(outW,outH);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,original);if(w!==sw||h!==sh){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);sw=w;sh=h}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
  const ar=w/h,or=outW/outH,cx=Math.min(1,or/ar),cy=Math.min(1,ar/or),m=mir?1:0;
  bind(p1,stages[0].f,tw,th);settex(p1,'src',original,0);uniform(p1,'crop',cx,cy);uniform(p1,'px',1/outW,1/outH);uniform(p1,'mirror',m);uniform(p1,'expv',p.exposure);draw();
  bind(p2,stages[1].f,tw,th);settex(p2,'src',stages[0].t,0);uniform(p2,'dir',1.6/tw,0);draw();
@@ -504,17 +592,22 @@ function buildRenderer(gl){
  bind(p2,stages[3].f,tw,th);settex(p2,'src',stages[2].t,0);uniform(p2,'dir',0,5.5/th);draw();mistStage=stages[3];}
  if(p.flare>.001&&amount>.001){
  bind(p2,stages[4].f,tw,th);settex(p2,'src',mistStage.t,0);uniform(p2,'dir',14./tw,0);draw();flareStage=stages[4];}
- bind(p3,null,outW,outH);settex(p3,'src',original,0);settex(p3,'glow',stages[0].t,1);settex(p3,'mistTex',mistStage.t,2);settex(p3,'flareTex',flareStage.t,3);uniform(p3,'crop',cx,cy);uniform(p3,'px',1/outW,1/outH);uniform(p3,'res',outW,outH);uniform(p3,'mirror',m);uniform(p3,'amount',amount);uniform(p3,'frame',time);const pairs={exposure:'exposure',contrast:'contrast',shoulder:'shoulder',shadow:'shadow',saturation:'saturation',halation:'halo',bloom:'bloom',grain:'grain',local:'localC',softness:'softness',vignette:'vig',print:'printC',mono:'mono',separation:'separation',lights:'lights',toe:'toe',flare:'flare',mist:'mist',green:'green',warmth:'warmth'};for(const [k,u] of Object.entries(pairs))uniform(p3,u,p[k]);for(const k of ['shadowColor','midColor','highColor'])uniform(p3,k,...(p[k]||[0,0,0]));
+ bind(p3,null,outW,outH);settex(p3,'src',original,0);settex(p3,'glow',stages[0].t,1);settex(p3,'mistTex',mistStage.t,2);settex(p3,'flareTex',flareStage.t,3);uniform(p3,'crop',cx,cy);uniform(p3,'px',1/outW,1/outH);uniform(p3,'res',outW,outH);uniform(p3,'mirror',m);uniform(p3,'amount',amount);uniform(p3,'frame',time);const pairs={exposure:'exposure',contrast:'contrast',shoulder:'shoulder',shadow:'shadow',saturation:'saturation',halation:'halo',bloom:'bloom',grain:'grain',local:'localC',softness:'softness',vignette:'vig',print:'printC',mono:'mono',separation:'separation',lights:'lights',toe:'toe',flare:'flare',mist:'mist',green:'green',warmth:'warmth',skinProtect:'skinProtect'};for(const [k,u] of Object.entries(pairs))uniform(p3,u,p[k]);for(const k of ['shadowColor','midColor','highColor'])uniform(p3,k,...(p[k]||[0,0,0]));
  const enabled=!!local?.layers.length;uniform(p3,'localOn',enabled?1:0);
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,maskTexture);
  if(enabled&&local.revision!==maskRevision){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,local.w,local.h,0,gl.RGBA,gl.UNSIGNED_BYTE,local.data);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);maskRevision=local.revision;}
  else if(!enabled&&maskRevision===-1){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);maskRevision=-2;}
  uniform(p3,'maskTex',4);
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,cubeTexture);
+ if(lut&&lut.revision!==cubeRevision){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,lut.size,lut.size,lut.size,0,gl.RGBA,gl.UNSIGNED_BYTE,lut.data);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);cubeRevision=lut.revision;}
+ uniform(p3,'cubeTex',5);uniform(p3,'cubeMix',lut?.strength||0);uniform(p3,'cubeSize',lut?.size||2);uniform(p3,'cubeMin',...(lut?.domainMin||[0,0,0]));uniform(p3,'cubeMax',...(lut?.domainMax||[1,1,1]));
+
  for(const [k,u] of [['exposure','maskExposure'],['contrast','maskContrast'],['saturation','maskSaturation'],['warmth','maskWarmth']])uniform(p3,u,...Array.from({length:4},(_,i)=>enabled?(local.layers[i]?.[k]||0):0));
  draw();}};
 }
 try{renderer=buildRenderer(gl)}catch(e){status(e.message,true);$('start').disabled=true;$('importIntro').disabled=true;$('import').disabled=true}
 function dimensions(w,h){const a=ratios[ratioIndex][1],limit=quality===1?960:quality===2?1920:autoLimit;let ow=Math.min(w,h*a,limit),oh=ow/a;if(oh>limit){oh=limit;ow=oh*a}return [Math.max(2,Math.floor(ow/2)*2),Math.max(2,Math.floor(oh/2)*2)]}
+function stillDimensions(w,h){const a=ratios[ratioIndex][1],limit=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));let ow=Math.min(w,h*a,limit),oh=ow/a;if(oh>limit){oh=limit;ow=oh*a}return [Math.max(2,Math.floor(ow/2)*2),Math.max(2,Math.floor(oh/2)*2)]}
 function fitPreview(){
  const a=ratios[ratioIndex][1],stage=$('stage'),v=$('view');
  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
@@ -525,7 +618,7 @@ function configureView(){const a=ratios[ratioIndex][1];$('view').style.aspectRat
 function panel(open,look=false,mask=false){
  maskEditing=open&&mask;
  $('maskPanel').classList.toggle('hide',!maskEditing);
- for(const element of $('adjustSheet').children)if(element.id!=='maskPanel'&&!element.classList.contains('sheet-head'))element.classList.toggle('hide',maskEditing);
+ for(const element of $('adjustSheet').children)if(element.id!=='maskPanel'&&!element.classList.contains('sheet-head'))element.classList.toggle('hide',maskEditing||(element.id==='cameraEvPanel'&&!cameraEvAvailable));
  $('adjustSheet').querySelector('.sheet-head strong').textContent=maskEditing?'部分補正':'仕上がりの調整';
  $('openMask').classList.toggle('active',maskEditing);$('openMask').setAttribute('aria-expanded',String(maskEditing));
  $('adjustSheet').hidden=!open;$('openAdjust').classList.toggle('active',open&&!maskEditing);$('openAdjust').setAttribute('aria-expanded',String(open&&!maskEditing));$('openAdjust').textContent=open&&!maskEditing?'閉じる':'調整';
@@ -543,10 +636,10 @@ function updateCameraLabel(){const front=facing==='user';$('flipLabel').textCont
 
 function animate(now){raf=0;if(!playing||!source||!renderer)return;const w=sourceType==='camera'?video.videoWidth:source.naturalWidth,h=sourceType==='camera'?video.videoHeight:source.naturalHeight;
  if(w&&h){try{analyzeScene(w,h,now);const [ow,oh]=dimensions(w,h);if(!recording&&(screen.width!==ow||screen.height!==oh)){screen.width=ow;screen.height=oh}
- const key=JSON.stringify([params,compare,$('strength').value,screen.width,screen.height,facing,maskRevision,maskValueRevision]);
+ const key=JSON.stringify([params,compare,$('strength').value,screen.width,screen.height,facing,maskRevision,maskValueRevision,lutRevision]);
  const frameChanged=sourceType==='camera'&&video.currentTime!==lastVideoTime;
  if(frameChanged||lastRenderedSource!==source||lastRenderKey!==key){
- renderer.render(source,w,h,screen.width,screen.height,sourceType==='camera'&&facing==='user',params,compare?0:+$('strength').value/100,sourceType==='camera'?Math.floor(now/42):7,compare?null:maskPack);
+ renderer.render(source,w,h,screen.width,screen.height,sourceType==='camera'&&facing==='user',params,compare?0:+$('strength').value/100,sourceType==='camera'?Math.floor(now/42):7,compare?null:maskPack,compare?null:activeLUT());
  lastRenderedSource=source;lastRenderKey=key;lastVideoTime=video.currentTime;frameCount++;}
  if(now-fpsTime>1000){const fps=Math.round(frameCount*1000/(now-fpsTime));$('meter').textContent=sourceType==='camera'?fps+' FPS':'STILL';
  if(sourceType==='camera'&&quality===0&&!recording&&fpsTime>0){if(fps<19){slowWindows++;if(slowWindows>=2){autoLimit=autoLimit>960?960:720;slowWindows=0;}}else slowWindows=0;}
@@ -554,7 +647,8 @@ function animate(now){raf=0;if(!playing||!source||!renderer)return;const w=sourc
  catch(e){status('描画エラー: '+e.message,true);playing=false;return}}
  raf=requestAnimationFrame(animate)}
 function begin(){analysisTime=-1;analysisKey='';autoReady=false;sceneMetrics=null;lastRenderedSource=null;lastRenderKey='';lastVideoTime=-1;fpsTime=0;frameCount=0;slowWindows=0;autoLimit=1280;if(!playing){playing=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)}$('empty').classList.add('hidden');$('shutter').disabled=false;$('live').classList.add('live');updateCameraLabel();renderMaskControls();$('res').textContent='—'}
-function stopTracks(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
+let cameraEvAvailable=false,evTimer=0;
+function stopTracks(){clearTimeout(evTimer);cameraEvAvailable=false;$('cameraEvPanel').classList.add('hide');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
 function stop(){cameraSeq++;if(recording&&recorder?.state==='recording')recorder.stop();stopTracks();playing=false;cancelAnimationFrame(raf);source=null;sourceType='';clearMasks();$('empty').classList.remove('hidden');$('shutter').disabled=true;$('live').classList.remove('live');updateCameraLabel();$('meter').textContent='WEBGL 2';status('カメラ停止')}
 async function startCamera(requested=facing){
  if(!renderer||recording)return;
@@ -572,11 +666,22 @@ async function startCamera(requested=facing){
   const reported=settings.facingMode||(/front|selfie|内側|前面/.test(label)?'user':/back|rear|外側|背面/.test(label)?'environment':null);
   const sameDevice=hadCamera&&previousId&&settings.deviceId===previousId&&requested!==previousFacing;
   facing=reported==='user'||reported==='environment'?reported:sameDevice?previousFacing:requested;
-  source=video;sourceType='camera';clearMasks();begin();panel(false);
+  source=video;sourceType='camera';configureCameraEV(track);clearMasks();begin();panel(false);
   if(facing!==requested||sameDevice)status('この端末で'+(requested==='user'?'内カメラ':'外カメラ')+'に切り替えられませんでした',true);
   else status('撮影できます');
  }catch(e){if(seq!==cameraSeq)return;stopTracks();stop();status('カメラを開始できません: '+e.message,true)}
 }
+function configureCameraEV(track){
+ try{const cap=track.getCapabilities?.().exposureCompensation;
+ cameraEvAvailable=!!cap&&Number.isFinite(cap.min)&&Number.isFinite(cap.max)&&cap.max>cap.min;
+ if(!cameraEvAvailable)return;
+ const inp=$('cameraEv');inp.min=cap.min;inp.max=cap.max;inp.step=cap.step||.1;inp.value=track.getSettings?.().exposureCompensation??0;$('cameraEvOut').textContent=Number(inp.value).toFixed(2)+' EV';
+ }catch(e){cameraEvAvailable=false}
+}
+$('cameraEv').oninput=()=>{
+ const v=+$('cameraEv').value;$('cameraEvOut').textContent=v.toFixed(2)+' EV';clearTimeout(evTimer);
+ evTimer=setTimeout(async()=>{const track=stream?.getVideoTracks()[0];if(!track||!cameraEvAvailable)return;try{await track.applyConstraints({advanced:[{exposureCompensation:v}]});if(track!==stream?.getVideoTracks()[0])return;const actual=track.getSettings?.().exposureCompensation;if(Number.isFinite(actual)){$('cameraEv').value=actual;$('cameraEvOut').textContent=actual.toFixed(2)+' EV';if(Math.abs(actual-v)>.1)status('カメラ側の露出補正が反映されませんでした',true);}else status('カメラ側の露出補正の結果は取得できません');}catch(e){status('カメラ側の露出補正を利用できません',true)}},120)
+};
 $('start').onclick=()=>startCamera(facing);
 $('flip').onclick=()=>{if(recording)return;startCamera(facing==='user'?'environment':'user')};
 $('stop').onclick=()=>{stop();panel(false)};
@@ -598,7 +703,7 @@ $('shutter').onclick=()=>{
   if(maskRAF)rebuildMasks();
   const w=sourceType==='camera'?video.videoWidth:source.naturalWidth,h=sourceType==='camera'?video.videoHeight:source.naturalHeight;
   if(!w||!h){status('映像を準備中です');return}
-  try{const [ow,oh]=dimensions(w,h);if(screen.width!==ow||screen.height!==oh){screen.width=ow;screen.height=oh}renderer.render(source,w,h,ow,oh,sourceType==='camera'&&facing==='user',params,compare?0:+$('strength').value/100,sourceType==='camera'?Math.floor(performance.now()/42):7,compare?null:maskPack);screen.toBlob(b=>saved(b,'jpg'),'image/jpeg',.96)}catch(e){status('撮影できません: '+e.message,true)}return
+  try{const [ow,oh]=stillDimensions(w,h);if(screen.width!==ow||screen.height!==oh){screen.width=ow;screen.height=oh}renderer.render(source,w,h,ow,oh,sourceType==='camera'&&facing==='user',params,compare?0:+$('strength').value/100,sourceType==='camera'?Math.floor(performance.now()/42):7,compare?null:maskPack,compare?null:activeLUT());screen.toBlob(b=>saved(b,'jpg'),'image/jpeg',.96);lastRenderKey=''}catch(e){status('撮影できません: '+e.message,true)}return
  }
  if(recording){if(recorder?.state==='recording')recorder.stop();return}
  if(sourceType!=='camera'){status('録画にはカメラを起動してください',true);return}
