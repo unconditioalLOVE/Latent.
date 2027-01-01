@@ -117,6 +117,7 @@ let lastRenderedSource=null,lastRenderKey='',lastVideoTime=-1,autoLimit=1280,slo
 let renderer=null,stream=null,source=null,sourceType='',facing='environment',ratioIndex=matchMedia('(orientation: portrait)').matches?1:0,quality=0,compare=false,playing=false,recording=false,recorder=null,blob=null,lastName='',mode='photo',active='Auto',raf=0,frameCount=0,fpsTime=0,cameraSeq=0;
 const ratios=[['4:3',4/3],['3:4',3/4],['16:9',16/9],['2.39:1',2.39],['1:1',1]];
 const looks={
+  Coast:{exposure:.08,contrast:.17,shoulder:.24,shadow:.005,saturation:1.04,halation:.028,bloom:.035,grain:.22,local:.13,softness:.025,vignette:0,print:.19,mono:0,separation:.22,lights:.14,toe:.08,flare:0,mist:0,green:.48,warmth:.48,skinProtect:1,coast:1},
   Alpine:{exposure:.04,contrast:.34,shoulder:.43,shadow:.002,saturation:1.02,halation:.035,bloom:.025,grain:.015,local:.20,softness:.045,vignette:.025,print:.70,mono:0,separation:.55,lights:.20,toe:.27,flare:0,mist:.025,green:.08,warmth:.58,skinProtect:1},
   Portrait:{exposure:.03,contrast:.25,shoulder:.45,shadow:.003,saturation:.94,halation:.045,bloom:.035,grain:.012,local:.12,softness:.07,vignette:.025,print:.38,mono:0,separation:.25,lights:.12,toe:.13,flare:0,mist:.02,green:0,warmth:.25,skinProtect:1},
   Cinema:{exposure:-.08,contrast:.29,shoulder:.48,shadow:.008,saturation:.98,halation:.26,bloom:.16,grain:.10,local:.18,softness:.09,vignette:.09,print:.38,mono:0,separation:.38,lights:.25,toe:.22,flare:.10,mist:.10,green:0,warmth:.20},
@@ -133,7 +134,8 @@ const zoneKeys=['shadowColor','midColor','highColor'];
 for(const [name,look] of Object.entries(looks)){
  for(const key of zoneKeys)look[key]=[0,0,0];
  look.skinProtect??=name==='Clean'?1:.88;
- if(!['Alpine','Portrait'].includes(name)){
+ look.coast??=0;
+ if(!['Alpine','Portrait','Coast'].includes(name)){
   // Preserve distinctive existing looks but avoid digital noise, heavy corner falloff and fake haze.
   look.grain*=.28;look.vignette*=.40;look.halation*=.68;look.bloom*=.65;look.mist*=.60;
   look.toe*=.75;look.shadow*=.36;look.exposure=Math.max(look.exposure,-.23);
@@ -237,7 +239,7 @@ function effective(){
  const d=(intention.depth-50)/50,l=(intention.light-50)/50,c=(intention.color-50)/50,t=(intention.texture-50)/50;
  p.contrast=clamp(p.contrast+d*.23,0,.65);p.toe=clamp(p.toe+d*.22,0,1);p.local=clamp(p.local+d*.13,0,.5);
  p.bloom=clamp(p.bloom+l*.23,0,.7);p.halation=clamp(p.halation+l*.34,0,.8);p.mist=clamp(p.mist+l*.15,0,.6);p.flare=clamp(p.flare+l*.10,0,.8);p.shoulder=clamp(p.shoulder+l*.10,0,.9);
- p.saturation=clamp(p.saturation+c*.26,0,1.4);p.separation=clamp(p.separation+c*.28,0,1);p.lights=clamp(p.lights+c*.22,0,1);
+ p.saturation=clamp(p.saturation+c*.26,0,1.4);p.separation=clamp(p.separation+c*.28,0,1);p.lights=clamp(p.lights+c*.22,0,1);p.coast=clamp(p.coast*(1+c*.75),0,1.35);
  p.grain=clamp(p.grain+t*.085,0,.5);p.softness=clamp(p.softness+t*.085,0,.5);p.print=clamp(p.print+c*.28,0,1);
  params={...p,...manual};
  for(const [key] of settings){const input=$('p-'+key),o=$('o-'+key);if(input&&document.activeElement!==input){input.value=params[key];o.textContent=params[key].toFixed(2)}}
@@ -323,8 +325,8 @@ for(const [key,label,min,max,step] of settings){
  row.append(box);help.classList.add('active');help.setAttribute('aria-expanded','true');openedExample={button:help,box};renderExample(key,box);
  };
 }
-const lookHelp={Auto:'風景・夜景・人物に合わせて自動調整',Alpine:'風景：水の深い青緑、落ち着いた草木、暖かい明部。',Portrait:'人物：自然な肌色と暗部の階調を優先。',Cinema:'汎用：自然な色の分離と柔らかな明部。',Neon:'夜の街：実際の色のある光源を強調。',Dusk:'夕景：明るい色を暖かく、影を涼しい色に。',Night:'夜景：暗部の階調と控えめな光のにじみ。',Green:'緑を含む暗い色の処理。',Print:'濃度感を意識したプリント調。',Negative:'柔らかな低コントラスト。',Clean:'素材をなるべく維持。',Silver:'モノクロ。'};
-for(const name of ['Auto',...Object.keys(looks)]){const b=document.createElement('button');b.textContent=name==='Alpine'?'Alpine · 風景':name==='Portrait'?'Portrait · 人物':name;b.dataset.look=name;b.classList.toggle('active',active===name);b.onclick=()=>selectLook(name);$('looks').append(b)}
+const lookHelp={Coast:'海岸のフィルム調：青空と海を鮮やかなシアンへ、砂浜と光を暖色へ。暗い草木の陰影を維持。色の深さで効果を調整できます。',Auto:'風景・夜景・人物に合わせて自動調整',Alpine:'風景：水の深い青緑、落ち着いた草木、暖かい明部。',Portrait:'人物：自然な肌色と暗部の階調を優先。',Cinema:'汎用：自然な色の分離と柔らかな明部。',Neon:'夜の街：実際の色のある光源を強調。',Dusk:'夕景：明るい色を暖かく、影を涼しい色に。',Night:'夜景：暗部の階調と控えめな光のにじみ。',Green:'緑を含む暗い色の処理。',Print:'濃度感を意識したプリント調。',Negative:'柔らかな低コントラスト。',Clean:'素材をなるべく維持。',Silver:'モノクロ。'};
+for(const name of ['Auto',...Object.keys(looks)]){const b=document.createElement('button');b.textContent=name==='Coast'?'Coast · 海岸':name==='Alpine'?'Alpine · 風景':name==='Portrait'?'Portrait · 人物':name;b.dataset.look=name;b.classList.toggle('active',active===name);b.onclick=()=>selectLook(name);$('looks').append(b)}
 function selectLook(name){active=name;$('lookName').textContent=name;$('lookHint').textContent=lookHelp[name]||'';locked=false;manual={};intention={brightness:50,depth:50,light:50,color:50,texture:50};for(const k of Object.keys(intention)){$('intent-'+k).value=50;$('intentOut-'+k).textContent='0';}for(const key of zoneKeys){$('color-'+key).value='#808080';$('colorAmount-'+key).value=0;}[...$('looks').children].forEach(b=>b.classList.toggle('active',b.dataset.look===name));$('lockAuto').disabled=name!=='Auto';$('lockAuto').textContent='自動調整を固定';$('lockAuto').classList.remove('active');$('lockAuto').setAttribute('aria-pressed','false');if(name==='Auto')forceAnalyze();effective();updateAdvice(sceneMetrics)}
 for(const [key,label] of [['brightness','明るさ'],['depth','奥行き・陰影'],['light','光の存在感'],['color','色の深さ'],['texture','フィルム感']]){
  const row=document.createElement('div');row.className='intention';const lb=document.createElement('label');lb.htmlFor='intent-'+key;lb.textContent=label;const i=document.createElement('input');Object.assign(i,{id:'intent-'+key,type:'range',min:0,max:100,value:50});const o=document.createElement('output');o.id='intentOut-'+key;o.textContent='0';
@@ -421,7 +423,7 @@ uniform int mirror;
 uniform float exposure,contrast,shoulder,shadow,saturation,halo,bloom,grain,localC,softness,vig,printC,mono,amount,frame,separation,lights,toe,flare,mist,green,warmth;
 uniform vec3 shadowColor,midColor,highColor;
 uniform vec4 maskExposure,maskContrast,maskSaturation,maskWarmth;
-uniform float localOn,skinProtect;
+uniform float localOn,skinProtect,coast;
 vec3 base(vec2 v){v=(v-.5)*crop+.5;if(mirror==1)v.x=1.-v.x;return lin(texture(src,v).rgb);}
 float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7))+mod(frame,4096.)*17.0)*43758.5453);}
 float peak(vec3 c){return max(max(c.r,c.g),c.b);}
@@ -523,6 +525,26 @@ void main(){
  vec2 cool=mix(vec2(-.016,-.019),vec2(-.027,.006),green);
  q.yz+=cool*shadowZone*separation*gradeProtect*(1.-.60*colorWeight);
  q.yz+=vec2(.009,.019)*lightZone*warmth*gradeProtect*(1.-.40*colorWeight);
+ // Coast look: hue-selective grading, not a single tinted overlay.
+ // Work from the source chroma to keep neutral whites, skin and deep blacks separate.
+ if(coast>.001){
+  float coastBlue=hueBand(rawAxis,vec2(-.22,-.975),.94,.30);
+  float coastAqua=hueBand(rawAxis,vec2(-.93,-.37),.95,.42);
+  float coastWater=max(coastBlue,coastAqua);
+  float coastChroma=smoothstep(.015,.055,rawCh);
+  float coastMid=smoothstep(.20,.38,rawQ.x)*(1.-smoothstep(.78,.98,rawQ.x));
+  float water=clamp(coast*coastWater*coastChroma*coastMid*(1.-protect),0.,1.);
+  vec2 teal=normalize(vec2(-.93,-.37));
+  vec2 target=teal*min(.20,max(length(q.yz),rawCh)*1.75+.012);
+  q.yz=mix(q.yz,target,water*.94);
+  q.x+=water*.036;
+  float warmNeutral=(1.-smoothstep(.025,.095,rawCh))*smoothstep(.34,.58,rawQ.x)*(1.-smoothstep(.94,1.,rawQ.x));
+  float sand=hueBand(rawAxis,vec2(.42,.9075),.94,.42)*smoothstep(.008,.04,rawCh)*smoothstep(.40,.59,rawQ.x);
+  float warmMask=clamp(coast*max(warmNeutral*.50,sand)*(1.-coastWater*coastChroma)*(1.-protect*.80),0.,1.);
+  q.yz+=vec2(.027,.032)*warmMask;
+  float shaded=coast*smoothstep(.06,.19,rawQ.x)*(1.-smoothstep(.32,.52,rawQ.x))*(1.-protect*.85);
+  q.yz+=vec2(-.008,-.003)*shaded;
+ }
  // Manual color wheels and reference offsets remain linear-light, with stable luminance.
  vec3 rgb=displayGamut(q);
  float y=lum(rgb);
@@ -592,7 +614,7 @@ function buildRenderer(gl){
  bind(p2,stages[3].f,tw,th);settex(p2,'src',stages[2].t,0);uniform(p2,'dir',0,5.5/th);draw();mistStage=stages[3];}
  if(p.flare>.001&&amount>.001){
  bind(p2,stages[4].f,tw,th);settex(p2,'src',mistStage.t,0);uniform(p2,'dir',14./tw,0);draw();flareStage=stages[4];}
- bind(p3,null,outW,outH);settex(p3,'src',original,0);settex(p3,'glow',stages[0].t,1);settex(p3,'mistTex',mistStage.t,2);settex(p3,'flareTex',flareStage.t,3);uniform(p3,'crop',cx,cy);uniform(p3,'px',1/outW,1/outH);uniform(p3,'res',outW,outH);uniform(p3,'mirror',m);uniform(p3,'amount',amount);uniform(p3,'frame',time);const pairs={exposure:'exposure',contrast:'contrast',shoulder:'shoulder',shadow:'shadow',saturation:'saturation',halation:'halo',bloom:'bloom',grain:'grain',local:'localC',softness:'softness',vignette:'vig',print:'printC',mono:'mono',separation:'separation',lights:'lights',toe:'toe',flare:'flare',mist:'mist',green:'green',warmth:'warmth',skinProtect:'skinProtect'};for(const [k,u] of Object.entries(pairs))uniform(p3,u,p[k]);for(const k of ['shadowColor','midColor','highColor'])uniform(p3,k,...(p[k]||[0,0,0]));
+ bind(p3,null,outW,outH);settex(p3,'src',original,0);settex(p3,'glow',stages[0].t,1);settex(p3,'mistTex',mistStage.t,2);settex(p3,'flareTex',flareStage.t,3);uniform(p3,'crop',cx,cy);uniform(p3,'px',1/outW,1/outH);uniform(p3,'res',outW,outH);uniform(p3,'mirror',m);uniform(p3,'amount',amount);uniform(p3,'frame',time);const pairs={exposure:'exposure',contrast:'contrast',shoulder:'shoulder',shadow:'shadow',saturation:'saturation',halation:'halo',bloom:'bloom',grain:'grain',local:'localC',softness:'softness',vignette:'vig',print:'printC',mono:'mono',separation:'separation',lights:'lights',toe:'toe',flare:'flare',mist:'mist',green:'green',warmth:'warmth',skinProtect:'skinProtect',coast:'coast'};for(const [k,u] of Object.entries(pairs))uniform(p3,u,p[k]);for(const k of ['shadowColor','midColor','highColor'])uniform(p3,k,...(p[k]||[0,0,0]));
  const enabled=!!local?.layers.length;uniform(p3,'localOn',enabled?1:0);
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,maskTexture);
  if(enabled&&local.revision!==maskRevision){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,local.w,local.h,0,gl.RGBA,gl.UNSIGNED_BYTE,local.data);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);maskRevision=local.revision;}
