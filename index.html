@@ -130,6 +130,26 @@ const $=s=>document.getElementById(s), screen=$('screen'), video=$('camera');
 const status=(s,error=false)=>{$('status').textContent=s;$('status').classList.toggle('error',error)};
 const gl=screen.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
 let lastRenderedSource=null,lastRenderKey='',lastVideoTime=-1,autoLimit=1280,slowWindows=0;
+let motionLimit=720,motionFPS=0,motionPreparing=false,videoFrameSerial=0,lastFrameSerial=-1,lastFrameBucket=-1,videoFrameStamp=0,videoWatchId=0,videoWatchGeneration=0;
+function stopFrameWatch(){
+ videoWatchGeneration++;
+ if(videoWatchId&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(videoWatchId);
+ videoWatchId=0;videoFrameSerial=0;lastFrameSerial=-1;lastFrameBucket=-1;videoFrameStamp=0;
+}
+function watchCameraFrames(){
+ stopFrameWatch();
+ if(typeof video.requestVideoFrameCallback!=='function'||sourceType!=='camera')return;
+ const gen=videoWatchGeneration;
+ const next=(now)=>{if(gen!==videoWatchGeneration||sourceType!=='camera')return;videoFrameSerial++;videoFrameStamp=now;videoWatchId=video.requestVideoFrameCallback(next)};
+ videoWatchId=video.requestVideoFrameCallback(next);
+}
+function newCameraFrame(now){
+ if(sourceType!=='camera')return false;
+ if(videoFrameStamp&&now-videoFrameStamp<250){const changed=videoFrameSerial!==lastFrameSerial;lastFrameSerial=videoFrameSerial;return changed}
+ // Fallback for WebViews which do not deliver video-frame callbacks reliably.
+ const bucket=Math.floor(video.currentTime*30+.001),changed=bucket!==lastFrameBucket;lastFrameBucket=bucket;return changed;
+}
+
 let renderer=null,stream=null,source=null,sourceType='',facing='environment',ratioIndex=matchMedia('(orientation: portrait)').matches?1:0,quality=0,compare=false,playing=false,recording=false,recorder=null,blob=null,lastName='',mode='photo',active='Auto',raf=0,frameCount=0,fpsTime=0,cameraSeq=0;
 const ratios=[['4:3',4/3],['3:4',3/4],['16:9',16/9],['2.39:1',2.39],['1:1',1]];
 const looks={
@@ -278,7 +298,7 @@ function updateAdvice(m){
 function analyzeScene(w,h,now,force=false){
  if(active!=='Auto'||!sampleContext||locked&&!force)return;
  const key=sourceType+':'+w+':'+h+':'+ratioIndex;
- if(!force&&autoReady&&key===analysisKey&&(sourceType==='image'||now-analysisTime<850))return;
+ if(!force&&autoReady&&key===analysisKey&&(sourceType==='image'||now-analysisTime<(mode==='video'?2200:850)))return;
  try{const m=metrics(source,w,h,ratios[ratioIndex][1]);if(!m)return;sceneMetrics=m;analysisKey=key;analysisTime=now;
  const next=suggest(m,reference?.metrics),t=autoReady&&!force&&sourceType==='camera'?.26:1;
  for(const k of Object.keys(next)){const v=next[k];autoBase[k]=Array.isArray(v)?v.map((x,i)=>mix(autoBase[k]?.[i]||0,x,t)):mix(autoBase[k]??v,v,t)}
@@ -439,7 +459,7 @@ uniform int mirror;
 uniform float exposure,contrast,shoulder,shadow,saturation,halo,bloom,grain,localC,softness,vig,printC,mono,amount,frame,separation,lights,toe,flare,mist,green,warmth;
 uniform vec3 shadowColor,midColor,highColor;
 uniform vec4 maskExposure,maskContrast,maskSaturation,maskWarmth;
-uniform float localOn,skinProtect,coast;
+uniform float localOn,skinProtect,coast,motionFast;
 vec3 base(vec2 v){v=(v-.5)*crop+.5;if(mirror==1)v.x=1.-v.x;return lin(texture(src,v).rgb);}
 float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7))+mod(frame,4096.)*17.0)*43758.5453);}
 float peak(vec3 c){return max(max(c.r,c.g),c.b);}
@@ -475,6 +495,7 @@ vec3 displayGamut(vec3 q){
  if(low(rgb)>=0.&&peak(rgb)<=1.)return rgb;
  float a=0.,b=1.;
  for(int j=0;j<7;j++){
+  if(motionFast>.5&&j>=4)break;
   float t=(a+b)*.5;
   vec3 test=fromLab(vec3(q.x,q.yz*t));
   if(low(test)>=0.&&peak(test)<=1.)a=t;else b=t;
@@ -566,10 +587,13 @@ void main(){
  float y=lum(rgb);
  vec3 delta=(shadowColor*shadowZone+midColor*midZone+highColor*lightZone);
  delta-=vec3(lum(delta));
- rgb=max(rgb+y*delta*(1.-protect*.45),vec3(0.));
- q=toLab(rgb);
- q.yz*=1.-mono;
- c=displayGamut(q);
+ if(length(delta)<.00001&&mono<.00001){c=rgb;}
+ else{
+  rgb=max(rgb+y*delta*(1.-protect*.45),vec3(0.));
+  q=toLab(rgb);
+  q.yz*=1.-mono;
+  c=displayGamut(q);
+ }
  vec2 d=(uv-.5)*2.;c*=1.-vig*min(dot(d,d)*.45,1.);
  // Fine luminance grain, not heavy digital color noise, and almost none in black regions.
  float n=(hash(floor(uv*res*.82))+hash(floor(uv*res*1.11)+15.)-1.);
@@ -618,7 +642,7 @@ function buildRenderer(gl){
  function settex(p,name,t,unit){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);uniform(p,name,unit)}
  function draw(){gl.drawArrays(gl.TRIANGLES,0,3)}
  function size(w,h){const a=Math.max(1,Math.floor(w/4)),b=Math.max(1,Math.floor(h/4));if(a===tw&&b===th)return;tw=a;th=b;for(const s of stages){gl.bindTexture(gl.TEXTURE_2D,s.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,tw,th,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,s.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,s.t,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('映像バッファを作成できません')}gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
- return {render(src,w,h,outW,outH,mir,p,amount,time,local=null,lut=null){size(outW,outH);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,original);if(w!==sw||h!==sh){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);sw=w;sh=h}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
+ return {render(src,w,h,outW,outH,mir,p,amount,time,local=null,lut=null,fastMotion=false){size(outW,outH);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,original);if(w!==sw||h!==sh){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);sw=w;sh=h}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);
  const ar=w/h,or=outW/outH,cx=Math.min(1,or/ar),cy=Math.min(1,ar/or),m=mir?1:0;
  bind(p1,stages[0].f,tw,th);settex(p1,'src',original,0);uniform(p1,'crop',cx,cy);uniform(p1,'px',1/outW,1/outH);uniform(p1,'mirror',m);uniform(p1,'expv',p.exposure);draw();
  bind(p2,stages[1].f,tw,th);settex(p2,'src',stages[0].t,0);uniform(p2,'dir',1.6/tw,0);draw();
@@ -630,7 +654,7 @@ function buildRenderer(gl){
  bind(p2,stages[3].f,tw,th);settex(p2,'src',stages[2].t,0);uniform(p2,'dir',0,5.5/th);draw();mistStage=stages[3];}
  if(p.flare>.001&&amount>.001){
  bind(p2,stages[4].f,tw,th);settex(p2,'src',mistStage.t,0);uniform(p2,'dir',14./tw,0);draw();flareStage=stages[4];}
- bind(p3,null,outW,outH);settex(p3,'src',original,0);settex(p3,'glow',stages[0].t,1);settex(p3,'mistTex',mistStage.t,2);settex(p3,'flareTex',flareStage.t,3);uniform(p3,'crop',cx,cy);uniform(p3,'px',1/outW,1/outH);uniform(p3,'res',outW,outH);uniform(p3,'mirror',m);uniform(p3,'amount',amount);uniform(p3,'frame',time);const pairs={exposure:'exposure',contrast:'contrast',shoulder:'shoulder',shadow:'shadow',saturation:'saturation',halation:'halo',bloom:'bloom',grain:'grain',local:'localC',softness:'softness',vignette:'vig',print:'printC',mono:'mono',separation:'separation',lights:'lights',toe:'toe',flare:'flare',mist:'mist',green:'green',warmth:'warmth',skinProtect:'skinProtect',coast:'coast'};for(const [k,u] of Object.entries(pairs))uniform(p3,u,p[k]);for(const k of ['shadowColor','midColor','highColor'])uniform(p3,k,...(p[k]||[0,0,0]));
+ bind(p3,null,outW,outH);settex(p3,'src',original,0);settex(p3,'glow',stages[0].t,1);settex(p3,'mistTex',mistStage.t,2);settex(p3,'flareTex',flareStage.t,3);uniform(p3,'crop',cx,cy);uniform(p3,'px',1/outW,1/outH);uniform(p3,'res',outW,outH);uniform(p3,'mirror',m);uniform(p3,'amount',amount);uniform(p3,'frame',time);uniform(p3,'motionFast',fastMotion?1:0);const pairs={exposure:'exposure',contrast:'contrast',shoulder:'shoulder',shadow:'shadow',saturation:'saturation',halation:'halo',bloom:'bloom',grain:'grain',local:'localC',softness:'softness',vignette:'vig',print:'printC',mono:'mono',separation:'separation',lights:'lights',toe:'toe',flare:'flare',mist:'mist',green:'green',warmth:'warmth',skinProtect:'skinProtect',coast:'coast'};for(const [k,u] of Object.entries(pairs))uniform(p3,u,p[k]);for(const k of ['shadowColor','midColor','highColor'])uniform(p3,k,...(p[k]||[0,0,0]));
  const enabled=!!local?.layers.length;uniform(p3,'localOn',enabled?1:0);
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,maskTexture);
  if(enabled&&local.revision!==maskRevision){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,local.w,local.h,0,gl.RGBA,gl.UNSIGNED_BYTE,local.data);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);maskRevision=local.revision;}
@@ -644,7 +668,7 @@ function buildRenderer(gl){
  draw();}};
 }
 try{renderer=buildRenderer(gl)}catch(e){status(e.message,true);$('start').disabled=true;$('importIntro').disabled=true;$('import').disabled=true}
-function dimensions(w,h){const a=ratios[ratioIndex][1],limit=quality===1?960:quality===2?1920:autoLimit;let ow=Math.min(w,h*a,limit),oh=ow/a;if(oh>limit){oh=limit;ow=oh*a}return [Math.max(2,Math.floor(ow/2)*2),Math.max(2,Math.floor(oh/2)*2)]}
+function dimensions(w,h){const a=ratios[ratioIndex][1],limit=sourceType==='camera'&&mode==='video'?(quality===1?540:quality===2?960:motionLimit):(quality===1?960:quality===2?1920:autoLimit);let ow=Math.min(w,h*a,limit),oh=ow/a;if(oh>limit){oh=limit;ow=oh*a}return [Math.max(2,Math.floor(ow/2)*2),Math.max(2,Math.floor(oh/2)*2)]}
 function stillDimensions(w,h){const a=ratios[ratioIndex][1],limit=Math.min(3072,gl.getParameter(gl.MAX_TEXTURE_SIZE));let ow=Math.min(w,h*a,limit),oh=ow/a;if(oh>limit){oh=limit;ow=oh*a}return [Math.max(2,Math.floor(ow/2)*2),Math.max(2,Math.floor(oh/2)*2)]}
 function fitPreview(){
  const a=ratios[ratioIndex][1],stage=$('stage'),v=$('view');
@@ -672,19 +696,36 @@ $('lookName').onclick=()=>panel(true,true);
 if(window.ResizeObserver)new ResizeObserver(fitPreview).observe($('stage'));else window.addEventListener('resize',fitPreview);
 function updateCameraLabel(){const front=facing==='user';$('flipLabel').textContent=front?'外カメラ':'内カメラ';$('flip').setAttribute('aria-label',front?'外カメラに切り替え':'内カメラに切り替え');$('sourceLabel').textContent=sourceType==='camera'?(front?'内カメラ使用中':'外カメラ使用中'):sourceType==='image'?'写真を編集中':'カメラ停止中';}
 
-function animate(now){raf=0;if(!playing||!source||!renderer)return;const w=sourceType==='camera'?video.videoWidth:source.naturalWidth,h=sourceType==='camera'?video.videoHeight:source.naturalHeight;
- if(w&&h){try{analyzeScene(w,h,now);const [ow,oh]=dimensions(w,h);if(!recording&&(screen.width!==ow||screen.height!==oh)){screen.width=ow;screen.height=oh}
- const key=JSON.stringify([params,compare,$('strength').value,screen.width,screen.height,facing,maskRevision,maskValueRevision,lutRevision]);
- const frameChanged=sourceType==='camera'&&video.currentTime!==lastVideoTime;
- if(frameChanged||lastRenderedSource!==source||lastRenderKey!==key){
- renderer.render(source,w,h,screen.width,screen.height,sourceType==='camera'&&facing==='user',params,compare?0:+$('strength').value/100,sourceType==='camera'?Math.floor(now/42):7,compare?null:maskPack,compare?null:activeLUT());
- lastRenderedSource=source;lastRenderKey=key;lastVideoTime=video.currentTime;frameCount++;}
- if(now-fpsTime>1000){const fps=Math.round(frameCount*1000/(now-fpsTime));$('meter').textContent=sourceType==='camera'?fps+' FPS':'STILL';
- if(sourceType==='camera'&&quality===0&&!recording&&fpsTime>0){if(fps<19){slowWindows++;if(slowWindows>=2){autoLimit=autoLimit>960?960:720;slowWindows=0;}}else slowWindows=0;}
- fpsTime=now;frameCount=0;$('res').textContent=screen.width+' × '+screen.height}}
- catch(e){status('描画エラー: '+e.message,true);playing=false;return}}
- raf=requestAnimationFrame(animate)}
-function begin(){analysisTime=-1;analysisKey='';autoReady=false;sceneMetrics=null;lastRenderedSource=null;lastRenderKey='';lastVideoTime=-1;fpsTime=0;frameCount=0;slowWindows=0;autoLimit=1280;if(!playing){playing=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)}$('empty').classList.add('hidden');$('shutter').disabled=false;$('live').classList.add('live');updateCameraLabel();renderMaskControls();$('res').textContent='—'}
+function animate(now){
+ raf=0;if(!playing||!source||!renderer)return;
+ if($('capturePreview').open){raf=requestAnimationFrame(animate);return}
+ const w=sourceType==='camera'?video.videoWidth:source.naturalWidth,h=sourceType==='camera'?video.videoHeight:source.naturalHeight;
+ if(w&&h){try{
+  const camera=sourceType==='camera',motion=camera&&mode==='video',frameChanged=newCameraFrame(now);
+  if(!camera||frameChanged||lastRenderedSource!==source)analyzeScene(w,h,now);
+  const [ow,oh]=dimensions(w,h);
+  if(!recording&&(screen.width!==ow||screen.height!==oh)){screen.width=ow;screen.height=oh;lastRenderKey=''}
+  // During recording, only the next real camera frame should cause another GPU upload.
+  if(!recording||frameChanged||lastRenderedSource!==source){
+   const key=JSON.stringify([params,compare,$('strength').value,screen.width,screen.height,facing,maskRevision,maskValueRevision,lutRevision]);
+   if(frameChanged||lastRenderedSource!==source||lastRenderKey!==key){
+    renderer.render(source,w,h,screen.width,screen.height,camera&&facing==='user',params,compare?0:+$('strength').value/100,camera?Math.floor(now/(motion?33.333:42)):7,compare?null:maskPack,compare?null:activeLUT(),motion&&quality!==2);
+    lastRenderedSource=source;lastRenderKey=key;lastVideoTime=video.currentTime;frameCount++;
+   }
+  }
+  if(!fpsTime)fpsTime=now;
+  if(now-fpsTime>=1000){
+   const fps=Math.round(frameCount*1000/(now-fpsTime));$('meter').textContent=camera?fps+' FPS':'STILL';if(motion)motionFPS=fps;
+   if(camera&&quality===0&&!recording){
+    if(motion){if(fps<24){motionLimit=motionLimit>540?540:480;lastRenderKey=''}}
+    else if(fps<19){slowWindows++;if(slowWindows>=2){autoLimit=autoLimit>960?960:720;slowWindows=0}}else slowWindows=0;
+   }
+   fpsTime=now;frameCount=0;$('res').textContent=screen.width+' × '+screen.height;
+  }
+ }catch(e){status('描画エラー: '+e.message,true);if(recording&&recorder?.state==='recording')recorder.stop();playing=false;return}}
+ raf=requestAnimationFrame(animate)
+}
+function begin(){analysisTime=-1;analysisKey='';autoReady=false;sceneMetrics=null;lastRenderedSource=null;lastRenderKey='';lastVideoTime=-1;fpsTime=0;frameCount=0;slowWindows=0;autoLimit=1280;motionLimit=720;motionFPS=0;watchCameraFrames();if(!playing){playing=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)}$('empty').classList.add('hidden');$('shutter').disabled=false;$('live').classList.add('live');updateCameraLabel();renderMaskControls();$('res').textContent='—'}
 let cameraEvAvailable=false,evTimer=0;
 let flashEnabled=false,flashBusy=false,flashToken=0,photoBusy=false;
 function canTorch(track){
@@ -720,15 +761,15 @@ async function prepareFlash(track,front,token){
  return token===flashToken&&track===flashTrack()&&track.readyState==='live'&&!document.hidden;
 }
 
-function stopTracks(){clearTimeout(evTimer);cameraEvAvailable=false;$('cameraEvPanel').classList.add('hide');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;resetFlash()}
+function stopTracks(){stopFrameWatch();motionPreparing=false;clearTimeout(evTimer);cameraEvAvailable=false;$('cameraEvPanel').classList.add('hide');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;resetFlash()}
 function stop(){cameraSeq++;if(recording&&recorder?.state==='recording')recorder.stop();stopTracks();playing=false;cancelAnimationFrame(raf);source=null;sourceType='';clearMasks();$('empty').classList.remove('hidden');$('shutter').disabled=true;$('live').classList.remove('live');updateCameraLabel();$('meter').textContent='WEBGL 2';status('カメラ停止')}
 async function startCamera(requested=facing){
- if(!renderer||recording||flashBusy||photoBusy)return;
+ if(!renderer||recording||flashBusy||photoBusy||motionPreparing)return;
  const previousFacing=facing,previousId=stream?.getVideoTracks?.()[0]?.getSettings?.().deviceId,hadCamera=sourceType==='camera';
  const seq=++cameraSeq;stopTracks();playing=false;cancelAnimationFrame(raf);$('shutter').disabled=true;status((requested==='user'?'内カメラ':'外カメラ')+'を準備中…');
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw Error('SafariまたはChromeで開き、カメラの使用を許可してください');
-  const spec={width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}};
+  const spec=mode==='video'?{width:{ideal:960},height:{ideal:720},frameRate:{ideal:30,max:30}}:{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}};
   let next;
   try{next=await navigator.mediaDevices.getUserMedia({video:{...spec,facingMode:{exact:requested}},audio:false})}
   catch(e){if(!['OverconstrainedError','NotFoundError','ConstraintNotSatisfiedError'].includes(e.name))throw e;next=await navigator.mediaDevices.getUserMedia({video:{...spec,facingMode:{ideal:requested}},audio:false})}
@@ -763,7 +804,20 @@ $('ratio').onclick=()=>{if(recording)return;ratioIndex=(ratioIndex+1)%ratios.len
 $('quality').onclick=()=>{if(recording)return;quality=(quality+1)%3;$('quality').textContent='画質: '+['AUTO','FAST','HIGH'][quality]};
 $('import').onclick=$('importIntro').onclick=()=>{if(!recording)$('file').click()};
 $('file').onchange=()=>{const f=$('file').files[0];if(!f)return;const img=new Image(),url=URL.createObjectURL(f);img.onload=()=>{URL.revokeObjectURL(url);cameraSeq++;stopTracks();source=img;sourceType='image';clearMasks();begin();panel(false);status('読み込んだ写真を処理中');};img.onerror=()=>{URL.revokeObjectURL(url);status('写真を読み込めません',true)};img.src=url;$('file').value=''};
-function selectMode(v){if(recording||flashBusy||photoBusy)return;mode=v;$('photoMode').classList.toggle('active',v==='photo');$('videoMode').classList.toggle('active',v==='video');$('shutter').setAttribute('aria-label',v==='photo'?'撮影':'録画');if(v==='video'){flashEnabled=false;status('映像のみ録画・音声なし')}updateFlashButton()}
+async function selectMode(v){
+ if(recording||flashBusy||photoBusy||motionPreparing||mode===v)return;
+ mode=v;$('photoMode').classList.toggle('active',v==='photo');$('videoMode').classList.toggle('active',v==='video');$('shutter').setAttribute('aria-label',v==='photo'?'撮影':'録画');if(v==='video')flashEnabled=false;updateFlashButton();
+ motionLimit=720;motionFPS=0;fpsTime=0;frameCount=0;lastRenderKey='';
+ const track=flashTrack();
+ if(sourceType==='camera'&&track?.readyState==='live'){
+  motionPreparing=true;$('shutter').disabled=true;
+  const seq=cameraSeq,prev=track.getConstraints?.()||{},settings=track.getSettings?.()||{},portrait=(settings.height||video.videoHeight)>(settings.width||video.videoWidth);
+  const target=v==='video'?(portrait?[720,960]:[960,720]):(portrait?[1080,1920]:[1920,1080]);
+  status(v==='video'?'滑らかな録画向けに調整中…':'写真画質に調整中…');
+  try{await track.applyConstraints({...prev,width:{ideal:target[0]},height:{ideal:target[1]},frameRate:{ideal:30,max:30}})}catch(e){}
+  finally{if(seq===cameraSeq&&track===flashTrack()){motionPreparing=false;$('shutter').disabled=false;watchCameraFrames();lastRenderKey='';fpsTime=0;frameCount=0;status(v==='video'?'動画 · 滑らかさ優先 · 音声なし':'撮影できます')}}
+ }else if(v==='video')status('動画 · 滑らかさ優先 · 音声なし');
+}
 $('photoMode').onclick=()=>selectMode('photo');$('videoMode').onclick=()=>selectMode('video');
 let previewUrl=null;
 function clearPreview(){
@@ -790,7 +844,7 @@ $('download').onclick=()=>{if(!blob)return;const u=URL.createObjectURL(blob),a=d
 $('share').onclick=async()=>{if(!blob)return;const f=new File([blob],lastName,{type:blob.type});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError'){status('共有できません。ダウンロードを使用してください',true);if($('capturePreview').open)$('previewInfo').textContent='共有できません。ダウンロードを使用してください'}}}else $('download').click()};
 $('previewShare').onclick=$('share').onclick;$('previewDownload').onclick=$('download').onclick;
 $('shutter').onclick=async()=>{
- if(!source||flashBusy||photoBusy||$('capturePreview').open)return;
+ if(!source||flashBusy||photoBusy||motionPreparing||$('capturePreview').open)return;
  if(mode==='photo'){
   const useFlash=sourceType==='camera'&&flashEnabled,track=useFlash?flashTrack():null,front=facing==='user',token=++flashToken;
   photoBusy=true;$('shutter').disabled=true;
@@ -827,7 +881,7 @@ $('shutter').onclick=async()=>{
  if(recording){if(recorder?.state==='recording')recorder.stop();return}
  if(sourceType!=='camera'){status('録画にはカメラを起動してください',true);return}
  if(!screen.captureStream||!window.MediaRecorder){status('この端末では処理後の動画録画に対応していません。写真撮影は利用できます',true);return}
- let cs;try{cs=screen.captureStream(24);const types=['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];const type=types.find(t=>MediaRecorder.isTypeSupported(t));recorder=new MediaRecorder(cs,type?{mimeType:type,videoBitsPerSecond:6000000}:{videoBitsPerSecond:6000000});const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{recording=false;$('shutter').classList.remove('recording');cs.getTracks().forEach(t=>t.stop());const mt=recorder.mimeType||chunks[0]?.type||'video/webm';saved(new Blob(chunks,{type:mt}),mt.includes('mp4')?'mp4':'webm')};recorder.onerror=()=>{recording=false;$('shutter').classList.remove('recording');cs.getTracks().forEach(t=>t.stop());status('録画に失敗しました',true)};recorder.start(500);recording=true;$('shutter').classList.add('recording');status('録画中 · 音声なし')}
+ let cs;try{if(quality===0&&motionFPS>0&&motionFPS<24)motionLimit=Math.min(motionLimit,540);const w=video.videoWidth,h=video.videoHeight;if(!w||!h)throw Error('映像を準備中です');const [ow,oh]=dimensions(w,h);if(screen.width!==ow||screen.height!==oh){screen.width=ow;screen.height=oh}renderer.render(source,w,h,ow,oh,facing==='user',params,compare?0:+$('strength').value/100,Math.floor(performance.now()/33.333),compare?null:maskPack,compare?null:activeLUT(),quality!==2);lastRenderKey='';cs=screen.captureStream(30);const types=['video/mp4','video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'];const type=types.find(t=>MediaRecorder.isTypeSupported(t));const rate=quality===2?4200000:2600000;recorder=new MediaRecorder(cs,type?{mimeType:type,videoBitsPerSecond:rate}:{videoBitsPerSecond:rate});const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{recording=false;$('shutter').classList.remove('recording');cs.getTracks().forEach(t=>t.stop());const mt=recorder.mimeType||chunks[0]?.type||'video/webm';saved(new Blob(chunks,{type:mt}),mt.includes('mp4')?'mp4':'webm')};recorder.onerror=()=>{recording=false;$('shutter').classList.remove('recording');cs.getTracks().forEach(t=>t.stop());status('録画に失敗しました',true)};recorder.start(2000);recording=true;$('shutter').classList.add('recording');status('録画中 · 音声なし')}
  catch(e){cs?.getTracks().forEach(t=>t.stop());status('録画を開始できません: '+e.message,true)}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&flashBusy){stop();}});window.addEventListener('pagehide',()=>{stopTracks()});screen.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false;status('GPU処理が中断されました。画質を下げて再読み込みしてください',true)});configureView();
